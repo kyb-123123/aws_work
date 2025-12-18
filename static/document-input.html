@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>문서관리 - 작성/수정</title>
+
+
+    <style>
+        body {
+            font-family: sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f7f6;
+            color: #333;
+        }
+
+        /* 상단 고정 메뉴바 */
+        .navbar {
+            background-color: #0056b3;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        .navbar-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+        }
+        .navbar-menu {
+            display: flex;
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+        .navbar-menu li {
+            margin: 0;
+        }
+        .navbar-menu a {
+            display: block;
+            color: white;
+            text-decoration: none;
+            padding: 18px 24px;
+            transition: background-color 0.3s ease;
+            font-weight: 500;
+        }
+        .navbar-menu a:hover {
+            background-color: #003d82;
+        }
+        .navbar-menu a.active {
+            background-color: #003d82;
+            border-bottom: 3px solid #fff;
+        }
+
+        /* 메인 컨텐츠 영역 */
+        .main-wrapper {
+            margin-top: 60px;
+            padding: 20px;
+            max-width: 1200px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .header {
+            background-color: #fff;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        h1 {
+            margin: 0 0 20px 0;
+            color: #0056b3;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+            font-size: 0.9em;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        input[type="text"], select, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 1rem;
+        }
+        input[type="file"] {
+            width: 100%;
+            padding: 5px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        button {
+            padding: 12px 24px;
+            border: none;
+            background-color: #007bff;
+            color: white;
+            cursor: pointer;
+            border-radius: 5px;
+            font-size: 1rem;
+            transition: background-color 0.3s ease;
+            white-space: nowrap;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button.btn-secondary {
+            background-color: #6c757d;
+        }
+        button.btn-secondary:hover {
+            background-color: #545b62;
+        }
+        button.btn-danger {
+            background-color: #dc3545;
+        }
+        button.btn-danger:hover {
+            background-color: #bd2130;
+        }
+
+        /* Simple Textarea Editor */
+        #p_CONTENTS {
+            width: 100%;
+            min-height: 400px;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 1rem;
+            font-family: sans-serif;
+            resize: vertical;
+        }
+
+        .approver-section {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+        }
+        .approver-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .approver-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .approver-item select {
+            width: 200px;
+            padding: 5px;
+        }
+        .approver-item button {
+            padding: 5px 10px;
+            font-size: 0.85em;
+        }
+        .add-approver-btn {
+            margin-top: 10px;
+            padding: 8px 16px;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="navbar-container">
+            <ul class="navbar-menu">
+                <li><a href="/">홈</a></li>
+                <li><a href="/dashboard">업무일지</a></li>
+                <li><a href="/calendar">업무캘린더</a></li>
+                <li><a href="/weekly-report">업무보고</a></li>
+                <li><a href="/document-list" class="active">문서관리</a></li>
+                <li><a href="/settings">설정</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="main-wrapper">
+        <div class="header">
+            <h1><span id="formTitle">문서 작성</span></h1>
+
+            <form id="documentForm">
+                <input type="hidden" id="docCode" name="docCode">
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>문서분류 <span style="color:red;">*</span></label>
+                        <select id="docClass" name="docClass" required>
+                            <option value="">-- 선택하세요 --</option>
+                            <option value="A101">일반문서</option>
+                            <option value="A116">소모품품의</option>
+                            <option value="H001">휴가신청</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>제목 <span style="color:red;">*</span></label>
+                        <input type="text" id="p_TITLE" name="p_TITLE" required maxlength="200">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>내용 <span style="color:red;">*</span></label>
+                    <textarea id="p_CONTENTS" name="p_CONTENTS" required placeholder="내용을 입력하세요..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>첨부파일</label>
+                    <input type="file" id="file1" name="file1">
+                    <input type="text" id="p_F1BRIF" name="p_F1BRIF" placeholder="파일 설명" maxlength="32" style="margin-top:5px;">
+                </div>
+
+                <div class="form-group">
+                    <label>첨부파일2</label>
+                    <input type="file" id="file2" name="file2">
+                    <input type="text" id="p_F2BRIF" name="p_F2BRIF" placeholder="파일 설명" maxlength="32" style="margin-top:5px;">
+                </div>
+
+                <div class="form-group">
+                    <label>첨부파일3</label>
+                    <input type="file" id="file3" name="file3">
+                    <input type="text" id="p_F3BRIF" name="p_F3BRIF" placeholder="파일 설명" maxlength="32" style="margin-top:5px;">
+                </div>
+
+                <!-- 결재라인 -->
+                <div class="approver-section">
+                    <label>결재자 <span style="color:red;">*</span></label>
+                    <div class="approver-list" id="approverList"></div>
+                    <button type="button" class="add-approver-btn" onclick="addApprover()">+ 결재자 추가</button>
+                </div>
+
+                <div class="approver-section">
+                    <label>합의자</label>
+                    <div class="approver-list" id="agreementList"></div>
+                    <button type="button" class="add-approver-btn" onclick="addAgreement()">+ 합의자 추가</button>
+                </div>
+
+                <div class="approver-section">
+                    <label>참조자</label>
+                    <div class="approver-list" id="referenceList"></div>
+                    <button type="button" class="add-approver-btn" onclick="addReference()">+ 참조자 추가</button>
+                </div>
+
+                <div class="form-group">
+                    <label>비고</label>
+                    <input type="text" id="p_ETC" name="p_ETC" maxlength="64" placeholder="비고 입력">
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>ETC1</label>
+                        <input type="text" id="ETC1" name="ETC1" maxlength="32">
+                    </div>
+                    <div class="form-group">
+                        <label>ETC2</label>
+                        <input type="text" id="ETC2" name="ETC2" maxlength="32">
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>ETC3</label>
+                        <input type="text" id="ETC3" name="ETC3" maxlength="32">
+                    </div>
+                    <div class="form-group">
+                        <label>ETC4</label>
+                        <input type="text" id="ETC4" name="ETC4" maxlength="32">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>공개 여부</label>
+                    <div>
+                        <input type="radio" name="p_PYN" value="2" checked> 비공개
+                        <input type="radio" name="p_PYN" value="1" style="margin-left:20px;"> 공개
+                    </div>
+                </div>
+
+                <div class="action-buttons">
+                    <button type="button" class="btn-secondary" onclick="goBack()">취소</button>
+                    <button type="button" class="btn-danger" id="deleteBtn" onclick="deleteDocument()" style="display:none;">삭제</button>
+                    <button type="submit">저장</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+
+    <script>
+        let approvers = []; // 사원 목록 (나중에 API에서 가져올 예정)
+
+        // 페이지 로드 시
+        $(document).ready(function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const docId = urlParams.get('id');
+
+            // 사원 목록 로드 (임시)
+            approvers = [
+                { id: '00001', name: '홍길동(대리)' },
+                { id: '00002', name: '김철수(과장)' },
+                { id: '00003', name: '이영희(부장)' }
+            ];
+
+            if(docId) {
+                $('#formTitle').text('문서 수정');
+                $('#deleteBtn').show();
+                loadDocument(docId);
+            } else {
+                $('#formTitle').text('문서 작성');
+                addApprover(); // 기본 결재자 1명 추가
+            }
+        });
+
+        // 문서 로드
+        function loadDocument(docCode) {
+            $.ajax({
+                url: '/api/document/' + docCode,
+                type: 'GET',
+                success: function(response) {
+                    if(response.status === 'success') {
+                        const data = response.data;
+                        $('#docCode').val(data.APPV_DOC_CODE);
+                        $('#docClass').val(data.DOC_CLASS_CODE);
+                        $('#p_TITLE').val(data.TITLE);
+                        $('#p_CONTENTS').val(data.CONTENTS || '');
+                        $('#p_F1BRIF').val(data.FILE1_BRIF || '');
+                        $('#p_F2BRIF').val(data.FILE2_BRIF || '');
+                        $('#p_F3BRIF').val(data.FILE3_BRIF || '');
+                        $('#p_ETC').val(data.ETC || '');
+                        $('#ETC1').val(data.ETC1 || '');
+                        $('#ETC2').val(data.ETC2 || '');
+                        $('#ETC3').val(data.ETC3 || '');
+                        $('#ETC4').val(data.ETC4 || '');
+                    } else {
+                        alert('문서 로드 실패: ' + response.message);
+                    }
+                },
+                error: function() {
+                    alert('문서 로드 중 오류가 발생했습니다.');
+                }
+            });
+        }
+
+        // 결재자 추가
+        function addApprover() {
+            const html = createApproverSelect('approver');
+            $('#approverList').append(html);
+        }
+
+        // 합의자 추가
+        function addAgreement() {
+            const html = createApproverSelect('agreement');
+            $('#agreementList').append(html);
+        }
+
+        // 참조자 추가
+        function addReference() {
+            const html = createApproverSelect('reference');
+            $('#referenceList').append(html);
+        }
+
+        // 결재자 선택 박스 생성
+        function createApproverSelect(type) {
+            let html = '<div class="approver-item">';
+            html += '<select name="' + type + '[]" required>';
+            html += '<option value="">-- 선택 --</option>';
+            approvers.forEach(function(person) {
+                html += '<option value="' + person.id + '">' + person.name + '</option>';
+            });
+            html += '</select>';
+            html += '<button type="button" class="btn-danger" onclick="removeApprover(this)">삭제</button>';
+            html += '</div>';
+            return html;
+        }
+
+        // 결재자 삭제
+        function removeApprover(btn) {
+            $(btn).parent().remove();
+        }
+
+        // 폼 제출
+        $('#documentForm').on('submit', function(e) {
+            e.preventDefault();
+
+            // 결재자 최소 1명 확인
+            if($('select[name="approver[]"]').length === 0) {
+                alert('결재자를 최소 1명 이상 추가해주세요.');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('docCode', $('#docCode').val());
+            formData.append('docClass', $('#docClass').val());
+            formData.append('p_TITLE', $('#p_TITLE').val());
+            formData.append('p_CONTENTS', $('#p_CONTENTS').val());
+            formData.append('p_F1BRIF', $('#p_F1BRIF').val());
+            formData.append('p_F2BRIF', $('#p_F2BRIF').val());
+            formData.append('p_F3BRIF', $('#p_F3BRIF').val());
+            formData.append('p_ETC', $('#p_ETC').val());
+            formData.append('ETC1', $('#ETC1').val());
+            formData.append('ETC2', $('#ETC2').val());
+            formData.append('ETC3', $('#ETC3').val());
+            formData.append('ETC4', $('#ETC4').val());
+            formData.append('p_PYN', $('input[name="p_PYN"]:checked').val());
+
+            // 파일 추가
+            if($('#file1')[0].files.length > 0) {
+                formData.append('file1', $('#file1')[0].files[0]);
+            }
+            if($('#file2')[0].files.length > 0) {
+                formData.append('file2', $('#file2')[0].files[0]);
+            }
+            if($('#file3')[0].files.length > 0) {
+                formData.append('file3', $('#file3')[0].files[0]);
+            }
+
+            // 결재자, 합의자, 참조자 추가
+            $('select[name="approver[]"]').each(function() {
+                if($(this).val()) formData.append('approver[]', $(this).val());
+            });
+            $('select[name="agreement[]"]').each(function() {
+                if($(this).val()) formData.append('agreement[]', $(this).val());
+            });
+            $('select[name="reference[]"]').each(function() {
+                if($(this).val()) formData.append('reference[]', $(this).val());
+            });
+
+            $.ajax({
+                url: '/api/document',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function(response) {
+                    if(response.status === 'success') {
+                        alert('저장되었습니다.');
+                        window.location.href = '/document-list';
+                    } else {
+                        alert('저장 실패: ' + response.message);
+                    }
+                },
+                error: function() {
+                    alert('저장 중 오류가 발생했습니다.');
+                }
+            });
+        });
+
+        // 문서 삭제
+        function deleteDocument() {
+            const docCode = $('#docCode').val();
+            if(!docCode) {
+                alert('삭제할 문서가 없습니다.');
+                return;
+            }
+
+            if(!confirm('정말 삭제하시겠습니까?')) {
+                return;
+            }
+
+            $.ajax({
+                url: '/api/document/' + docCode,
+                type: 'DELETE',
+                success: function(response) {
+                    if(response.status === 'success') {
+                        alert('삭제되었습니다.');
+                        window.location.href = '/document-list';
+                    } else {
+                        alert('삭제 실패: ' + response.message);
+                    }
+                },
+                error: function() {
+                    alert('삭제 중 오류가 발생했습니다.');
+                }
+            });
+        }
+
+        function goBack() {
+            window.location.href = '/document-list';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>문서관리 - 목록</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- DataTables CSS -->
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.2/css/buttons.bootstrap5.min.css">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* 상단 고정 메뉴바 */
+        .navbar {
+            background-color: #0056b3;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        .navbar-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+        }
+        .navbar-menu {
+            display: flex;
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+        .navbar-menu li {
+            margin: 0;
+        }
+        .navbar-menu a {
+            display: block;
+            color: white;
+            text-decoration: none;
+            padding: 18px 24px;
+            transition: background-color 0.3s ease;
+            font-weight: 500;
+        }
+        .navbar-menu a:hover {
+            background-color: #003d82;
+        }
+        .navbar-menu a.active {
+            background-color: #003d82;
+            border-bottom: 3px solid #fff;
+        }
+
+        .content-wrapper {
+            margin-top: 60px;
+            padding: 20px;
+            max-width: 1400px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.1);
+        }
+        .card-header {
+            background: white;
+            border-bottom: 2px solid #667eea;
+            font-weight: 600;
+            padding: 15px 20px;
+        }
+        .search-box {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,.05);
+        }
+        table.dataTable thead th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+            border-bottom: 2px solid #dee2e6;
+        }
+        table.dataTable tbody tr:hover {
+            background-color: #f0f7ff;
+            cursor: pointer;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+        }
+        .btn-primary:hover {
+            opacity: 0.9;
+        }
+        .badge {
+            padding: 5px 10px;
+            font-size: 0.85em;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="navbar-container">
+            <ul class="navbar-menu">
+                <li><a href="/">홈</a></li>
+                <li><a href="/dashboard">업무일지</a></li>
+                <li><a href="/calendar">업무캘린더</a></li>
+                <li><a href="/weekly-report">업무보고</a></li>
+                <li><a href="/document-list" class="active">문서관리</a></li>
+                <li><a href="/settings">설정</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="content-wrapper">
+        <!-- Search Box -->
+        <div class="search-box">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">검색 구분</label>
+                    <select class="form-select" id="searKey">
+                        <option value="TITLE">제목</option>
+                        <option value="CONTENTS">내용</option>
+                        <option value="APPV_DOC_CODE">문서번호</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">검색어</label>
+                    <input type="text" class="form-control" id="searKeyword" placeholder="검색어를 입력하세요">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">시작일</label>
+                    <input type="date" class="form-control" id="searSdate">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">종료일</label>
+                    <input type="date" class="form-control" id="searEdate">
+                </div>
+                <div class="col-md-1 d-flex align-items-end">
+                    <button type="button" class="btn btn-primary w-100" onclick="searchDocuments()">
+                        <i class="fas fa-search"></i> 검색
+                    </button>
+                </div>
+            </div>
+            <div class="row mt-3">
+                <div class="col-md-12">
+                    <button type="button" class="btn btn-success" onclick="openInputForm()">
+                        <i class="fas fa-plus"></i> 문서 작성
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Document Table -->
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-list"></i> 문서 목록
+            </div>
+            <div class="card-body">
+                <table id="documentTable" class="table table-hover table-striped" style="width:100%">
+                    <thead>
+                        <tr>
+                            <th>문서번호</th>
+                            <th>문서분류</th>
+                            <th>제목</th>
+                            <th>등록일</th>
+                            <th>기안자</th>
+                            <th>결재상태</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- DataTables JS -->
+    <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.4.2/js/dataTables.buttons.min.js"></script>
+
+    <script>
+        let dataTable;
+
+        // 날짜 초기화 (최근 1개월)
+        $(document).ready(function() {
+            const today = new Date();
+            const oneMonthAgo = new Date(today);
+            oneMonthAgo.setMonth(today.getMonth() - 1);
+
+            $('#searEdate').val(today.toISOString().split('T')[0]);
+            $('#searSdate').val(oneMonthAgo.toISOString().split('T')[0]);
+
+            // DataTable 초기화
+            initDataTable();
+
+            // 초기 검색
+            searchDocuments();
+        });
+
+        function initDataTable() {
+            dataTable = $('#documentTable').DataTable({
+                processing: true,
+                serverSide: false,
+                order: [[5, 'desc']], // 등록일 내림차순
+                pageLength: 25,
+                lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
+                language: {
+                    emptyTable: "데이터가 없습니다.",
+                    info: "총 _TOTAL_건 (_START_ - _END_)",
+                    infoEmpty: "데이터가 없습니다.",
+                    infoFiltered: "(전체 _MAX_건 중 필터링됨)",
+                    lengthMenu: "_MENU_ 개씩 보기",
+                    loadingRecords: "로딩중...",
+                    processing: "처리중...",
+                    search: "검색:",
+                    zeroRecords: "검색 결과가 없습니다.",
+                    paginate: {
+                        first: "처음",
+                        last: "마지막",
+                        next: "다음",
+                        previous: "이전"
+                    }
+                },
+                columns: [
+                    { data: 'APPV_DOC_CODE' },
+                    { data: 'DOC_CLASS_NM' },
+                    {
+                        data: 'TITLE',
+                        render: function(data, type, row) {
+                            return `<a href="#" onclick="openDetail('${row.APPV_DOC_CODE}'); return false;" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; max-width: 400px;">${data}</a>`;
+                        }
+                    },
+                    { data: 'MK_DT2' },
+                    { data: 'PRS_NM' },
+                    {
+                        data: 'T_STAT_NM',
+                        render: function(data, type, row) {
+                            const badgeClass = data == '완결' ? 'bg-success' : data == '진행중' ? 'bg-primary' : 'bg-secondary';
+                            return `<span class="badge ${badgeClass}">${data}</span>`;
+                        }
+                    }
+                ]
+            });
+
+            // 행 클릭 이벤트
+            $('#documentTable tbody').on('click', 'tr', function(e) {
+                if(!$(e.target).closest('a').length) {
+                    const data = dataTable.row(this).data();
+                    if(data) openDetail(data.APPV_DOC_CODE);
+                }
+            });
+        }
+
+        function searchDocuments() {
+            const params = {
+                searKey: $('#searKey').val(),
+                searKeyword: $('#searKeyword').val(),
+                searSdate: $('#searSdate').val(),
+                searEdate: $('#searEdate').val()
+            };
+
+            $.ajax({
+                url: '/api/documents',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(params),
+                success: function(response) {
+                    if(response.status === 'success') {
+                        dataTable.clear();
+                        dataTable.rows.add(response.data).draw();
+                    } else {
+                        alert('데이터 조회 실패: ' + response.message);
+                    }
+                },
+                error: function(xhr, status, error) {
+                    alert('오류 발생: ' + error);
+                }
+            });
+        }
+
+        function openInputForm() {
+            window.location.href = '/document-input';
+        }
+
+        function openDetail(docCode) {
+            window.location.href = `/document-input?id=${docCode}`;
+        }
+
+        // 엔터키로 검색
+        $('#searKeyword').keypress(function(e) {
+            if(e.which == 13) {
+                searchDocuments();
+            }
+        });
+    </script>
+</body>
+</html>

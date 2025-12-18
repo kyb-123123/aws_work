@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: mysql8
+    ports:
+      - "3306:3306"
+    environment:
+      - MYSQL_ROOT_PASSWORD=pos123123
+      - MYSQL_DATABASE=testdb
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - oracle-network
+    restart: always
+
+  oracle:
+    image: oracleinanutshell/oracle-xe-11g:latest
+    container_name: oracle-xe-11g
+    ports:
+      - "1521:1521"
+      - "5500:8080"
+    environment:
+      - ORACLE_ALLOW_REMOTE=true
+    volumes:
+      - oracle-data:/u01/app/oracle
+    networks:
+      - oracle-network
+
+  python-app:
+    build: .
+    container_name: python-oracle-app
+    depends_on:
+      - oracle
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+    working_dir: /app
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+    networks:
+      - oracle-network
+    env_file:
+      - .env
+
+volumes:
+  mysql-data:
+  oracle-data:
+
+networks:
+  oracle-network:
+    driver: bridge

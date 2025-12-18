@@ -1,0 +1,336 @@
+
+\
+oracle10g 
+ 1. 프로젝트/업무 유형 분류 코드 조회 (BAS 테이블):
+
+   1         select BAS_CODE,BAS_NAME
+   2         from BAS
+   3         where BAS_CODE like 'J4%' and BAS_STATE='1'
+   4         order by $order BAS_ORD,BAS_NAME,BAS_CODE
+
+       2. 특정 일자 및 직원에 대한 업무 시간 헤더 데이터 조회 (PROJECT_WORK_TIME_H 테이블):
+
+   1         select
+   2             PJW_CODE,PJWT_PLAN_MEMO,PJWT_ETC_MEMO
+   3         from PROJECT_WORK_TIME_H
+   4         where PJWT_DATE='".$PJWT_DATE."' and PJWT_STCODE='".$ST_CODE."'
+       3. 특정 일자 및 직원에 대한 업무 시간 세부 데이터 조회 (PROJECT_WORK_TIME_D, PROJECT_WORK, FILES 테이블   
+          조인):
+
+    1         select
+    2             A.PJW_CODE,A.PJWT_TIME,A.PJWT_CONTENT,A.PJWT_TYPE,A.FILECODE,A.IS_30MIN,A.ACTUAL_TIME
+    3             ,B.PJW_TITLE
+    4             ,C.OFNAME
+    5         from
+    6             PROJECT_WORK_TIME_D A
+    7             inner join PROJECT_WORK B on A.PJW_CODE=B.PJW_CODE
+    8             left join FILES C on A.FILECODE=C.FCODE
+    9         where A.PJWT_DATE='".$PJWT_DATE."' and A.PJWT_STCODE='".$ST_CODE."'
+   10         order by A.PJWT_TIME,A.PJW_CODE
+       4. 연구 인력 제한 설정을 위한 PRS_MASTER 데이터 조회:
+
+   1         select PRS_NUM
+   2         from PRS_MASTER
+   3         where FLAG='1'
+   4             and (STA_CODE='2003' or part_code='4048')     
+   5             and PRS_NUM not in ('20170913','20240406')    
+       5. 로그인한 사용자의 위치 정보 조회 (PRS_MASTER 테이블):
+
+
+
+
+   1         select LOCATION
+   2         from PRS_MASTER
+   3         where PRS_NUM='".$_SESSION['login_pnum']."'
+
+
+
+
+  1. 업무일지 등록 및 수정 (INSERT / UPDATE)
+
+  등록과 수정은 Oracle의 MERGE 쿼리를 사용하여 한 번에 처리됩니다. MERGE는 특정 조건에 따라 데이터가 존재하면    
+  UPDATE를, 존재하지 않으면 INSERT를 수행합니다.
+
+   * 헤더 정보 (계획, 참고사항) 등록/수정:
+      PROJECT_WORK_TIME_H 테이블에 PJWT_DATE(일자), PJW_CODE(프로젝트 코드), PJWT_STCODE(직원 코드)를 기준으로   
+  데이터가 있는지 확인하고, 없으면 새로 추가(INSERT), 있으면 내용을 갱신(UPDATE)합니다.
+
+    1     MERGE INTO PROJECT_WORK_TIME_H
+    2     USING DUAL
+    3         ON (
+    4             PJWT_DATE='...' 
+    5             and PJW_CODE='...' 
+    6             and PJWT_STCODE='...'
+    7         )
+    8     WHEN MATCHED THEN
+    9         UPDATE SET 
+   10             PJWT_PLAN_MEMO='...',
+   11             PJWT_ETC_MEMO='...',
+   12             ...
+   13     WHEN NOT MATCHED THEN
+   14         INSERT (PJWT_DATE,PJW_CODE,PJWT_STCODE,PJWT_PLAN_MEMO, ...)
+   15         VALUES ('...','...','...','...', ...)
+
+   * 시간대별 상세 업무 내용 등록/수정:
+      PROJECT_WORK_TIME_D 테이블에 PJWT_DATE(일자), PJW_CODE(프로젝트 코드), PJWT_STCODE(직원 코드),
+  PJWT_TIME(시간대)을 기준으로 데이터 유무를 확인하고, 없으면 새로 추가(INSERT), 있으면 내용을      
+  갱신(UPDATE)합니다. 첨부파일도 이 단계에서 처리됩니다.
+
+    1     MERGE INTO PROJECT_WORK_TIME_D
+    2     USING DUAL
+    3         ON (
+    4             PJWT_DATE='...' 
+    5             and PJW_CODE='...' 
+    6             and PJWT_STCODE='...'
+    7             and PJWT_TIME='...'
+    8         )
+    9     WHEN MATCHED THEN
+   10         UPDATE SET 
+   11             PJWT_CONTENT='...',
+   12             PJWT_TYPE='...',
+   13             ...
+   14     WHEN NOT MATCHED THEN
+   15         INSERT (PJWT_DATE,PJW_CODE,PJWT_STCODE,PJWT_TIME,PJWT_CONTENT, ...)
+   16         VALUES ('...','...','...','...','...', ...)
+
+  2. 업무일지 삭제 (DELETE)
+
+  삭제는 사용자가 화면에서 해당 항목을 지우고 저장했을 때 발생합니다. 시스템은 폼으로 전송된 데이터 목록에 없는  
+  기존 데이터들을 삭제하는 방식으로 처리합니다.
+
+   * 시간대별 상세 업무 내용 삭제:
+      폼으로 전송된 모든 프로젝트 코드 + 시간대 조합의 목록을 만듭니다. 그리고 PROJECT_WORK_TIME_D 테이블에서    
+  해당 날짜와 직원의 데이터 중, 이 목록에 포함되지 않은 모든 항목을 삭제합니다.
+
+   1     delete from PROJECT_WORK_TIME_D
+   2     where PJWT_DATE='...' and PJWT_STCODE='...' 
+   3       and PJW_CODE||PJWT_TIME not in ('PJWCODE1TIME1','PJWCODE2TIME2',...)
+
+   * 헤더 정보 삭제:
+      만약 특정 프로젝트에 대한 모든 시간대별 업무 내용이 삭제되었다면, PROJECT_WORK_TIME_H 테이블에서도 해당
+  프로젝트의 헤더 정보를 삭제합니다.
+
+   1     delete from PROJECT_WORK_TIME_H
+   2     where PJWT_DATE='...' and PJWT_STCODE='...'
+   3       and PJW_CODE not in ('PJWCODE1','PJWCODE2',...)
+
+  이 모든 과정은 하나의 트랜잭션(Transaction)으로 묶여 있어, 중간에 오류가 발생하면 모든 변경사항이 원래대로     
+  복원(rollback)됩니다.
+
+
+
+mysql 
+  SELECT *   FROM PRS_MASTER   WHERE PRS_NM = '강영보';
+
+
+
+
+
+
+
+  SELECT
+        A.PJWT_DATE||A.PJW_CODE||A.PJWT_STCODE HID,
+        A.PJWT_DATE||A.PJWT_STCODE HID2,
+        A.PJWT_DATE,
+        LPAD(B.PJWT_TIME, 2, '0') || ':00~' || LPAD(B.PJWT_TIME + 1, 2, '0') || ':00' AS PJWT_TIME_RANGE,
+        TO_CHAR(TO_DATE(A.PJWT_DATE,'YYYY-MM-DD'),'YYYY-MM-DD') PJWT_DATE2,
+        E.ST_NAME,
+        F.BAS_NAME,
+        D.PJ_NAME,
+        C.PJW_TITLE,
+        A.PJW_CODE,
+        A.PJWT_STCODE,
+        A.PJWT_PLAN_MEMO,
+        A.PJWT_ETC_MEMO,
+        A.T_TIME,
+        B.PJWT_TIME,
+        B.PJWT_CONTENT,
+        B.PJWT_TYPE,
+        C.PJ_CODE,
+        E.ST_POST,
+        B.FILECODE,
+        60*B.ACTUAL_TIME AS ACTUAL_TIME,
+        CASE WHEN B.FILECODE IS NOT NULL THEN 'axi-attach-file F14' ELSE '' END FILE_YN
+    FROM
+        PROJECT_WORK_TIME_H A
+        INNER JOIN PROJECT_WORK_TIME_D B ON A.PJWT_DATE=B.PJWT_DATE
+            AND A.PJW_CODE=B.PJW_CODE
+            AND A.PJWT_STCODE=B.PJWT_STCODE
+        INNER JOIN PROJECT_WORK C ON A.PJW_CODE=C.PJW_CODE
+        INNER JOIN PROJECT D ON C.PJ_CODE=D.PJ_CODE
+        INNER JOIN ST E ON A.PJWT_STCODE=E.ST_CODE
+        INNER JOIN BAS F ON E.ST_POST=F.BAS_CODE
+    WHERE
+        A.PJWT_DATE BETWEEN '20251201' AND '20251211'
+        
+          and A.PJWT_STCODE = '100899'  -- 실제 사원코드 입력
+    ORDER BY
+        A.PJWT_DATE DESC,
+        F.BAS_NAME,
+        E.ST_NAME,
+        A.PJWT_STCODE,
+        B.PJWT_TIME;
+
+
+
+
+
+
+
+  샘플 데이터 분석 결과
+
+  데이터 구조 (SELECT 결과 컬럼 순서)
+
+  컬럼1: HID (20251202003243100899)
+  컬럼2: HID2 (20251202100899)
+  컬럼3: PJWT_DATE (20251202)
+  컬럼4: PJWT_TIME_RANGE (08:00~09:00)
+  컬럼5: PJWT_DATE2 (2025-12-02)
+  컬럼6: ST_NAME (강영보)
+  컬럼7: BAS_NAME (솔루션개발부문/전산지원팀)
+  컬럼8: PJ_NAME (AWS & OnPremise 서버)
+  컬럼9: PJW_TITLE (전산지원팀)
+  컬럼10: PJW_CODE (003243)
+  컬럼11: PJWT_STCODE (100899)
+  컬럼12: PJWT_PLAN_MEMO (비어있음)
+  컬럼13: PJWT_ETC_MEMO (비어있음)
+  컬럼14: T_TIME (8)
+  컬럼15: PJWT_TIME (08, 09, 10... 시간)
+  컬럼16: PJWT_CONTENT (더존 아마란스 연동 & 쇼핑몰 관리자 기능 추가)
+  컬럼17: PJWT_TYPE (J404)
+  컬럼18: PJ_CODE (000282)
+  컬럼19: ST_POST (K205)
+  컬럼20: FILECODE (비어있음)
+  컬럼21: ACTUAL_TIME (30 또는 60 - 분 단위)
+  컬럼22: FILE_YN (비어있음)
+
+  ---
+  고정값 정리
+
+  | 항목          | 샘플 고정값   | 설명               |
+  |-------------|----------|------------------|
+  | PJWT_DATE   | 20251202 | 작업 날짜 (YYYYMMDD) |
+  | PJWT_STCODE | 100899   | 사원 코드 (강영보)      |
+  | PJW_CODE    | 003243   | 프로젝트 업무 코드       |
+  | PJ_CODE     | 000282   | 프로젝트 코드          |
+  | PJWT_TYPE   | J404     | 작업 유형            |
+  | T_TIME      | 8        | 총 작업 시간 (시간 단위)  |
+
+  ---
+  MERGE 쿼리 (고정값 적용)
+
+  1. PROJECT_WORK_TIME_H (헤더)
+
+  MERGE INTO PROJECT_WORK_TIME_H H
+  USING (
+      SELECT
+          '20251202' AS PJWT_DATE,
+          '003243' AS PJW_CODE,
+          '100899' AS PJWT_STCODE,
+          '' AS PJWT_PLAN_MEMO,
+          '' AS PJWT_ETC_MEMO,
+          8 AS T_TIME
+      FROM DUAL
+  ) S
+  ON (
+      H.PJWT_DATE = S.PJWT_DATE
+      AND H.PJW_CODE = S.PJW_CODE
+      AND H.PJWT_STCODE = S.PJWT_STCODE
+  )
+  WHEN MATCHED THEN
+      UPDATE SET
+          H.T_TIME = S.T_TIME
+  WHEN NOT MATCHED THEN
+      INSERT (
+          PJWT_DATE, PJW_CODE, PJWT_STCODE,
+          PJWT_PLAN_MEMO, PJWT_ETC_MEMO, T_TIME
+      )
+      VALUES (
+          S.PJWT_DATE, S.PJW_CODE, S.PJWT_STCODE,
+          S.PJWT_PLAN_MEMO, S.PJWT_ETC_MEMO, S.T_TIME
+      );
+
+  2. PROJECT_WORK_TIME_D (상세 - 여러 건)
+
+  MERGE INTO PROJECT_WORK_TIME_D D
+  USING (
+      -- 08:00~09:00 (30분)
+      SELECT '20251202' AS PJWT_DATE, '003243' AS PJW_CODE, '100899' AS PJWT_STCODE,
+             8 AS PJWT_TIME, '더존 아마란스 연동 & 쇼핑몰 관리자 기능 추가' AS PJWT_CONTENT,
+             'J404' AS PJWT_TYPE, 0.5 AS ACTUAL_TIME, NULL AS FILECODE FROM DUAL
+      UNION ALL
+      -- 09:00~10:00 (60분)
+      SELECT '20251202', '003243', '100899',
+             9, '더존 아마란스 연동 & 쇼핑몰 관리자 기능 추가',
+             'J404', 1.0, NULL FROM DUAL
+      UNION ALL
+      -- 10:00~11:00 (60분)
+      SELECT '20251202', '003243', '100899',
+             10, '더존 아마란스 연동 & 쇼핑몰 관리자 기능 추가',
+             'J404', 1.0, NULL FROM DUAL
+      UNION ALL
+      -- 11:00~12:00 (60분)
+      SELECT '20251202', '003243', '100899',
+             11, '더존 아마란스 연동 & 쇼핑몰 관리자 기능 추가',
+             'J404', 1.0, NULL FROM DUAL
+      UNION ALL
+      -- 13:00~14:00 (60분)
+      SELECT '20251202', '003243', '100899',
+             13, '더존 아마란스 연동 & 쇼핑몰 관리자 기능 추가',
+             'J404', 1.0, NULL FROM DUAL
+      UNION ALL
+      -- 14:00~15:00 (60분)
+      SELECT '20251202', '003243', '100899',
+             14, '더존 아마란스 연동 & 쇼핑몰 관리자 기능 추가',
+             'J404', 1.0, NULL FROM DUAL
+      UNION ALL
+      -- 15:00~16:00 (60분)
+      SELECT '20251202', '003243', '100899',
+             15, '더존 아마란스 연동 & 쇼핑몰 관리자 기능 추가',
+             'J404', 1.0, NULL FROM DUAL
+      UNION ALL
+      -- 16:00~17:00 (60분)
+      SELECT '20251202', '003243', '100899',
+             16, '더존 아마란스 연동 & 쇼핑몰 관리자 기능 추가',
+             'J404', 1.0, NULL FROM DUAL
+      UNION ALL
+      -- 17:00~18:00 (30분)
+      SELECT '20251202', '003243', '100899',
+             17, '더존 아마란스 연동 & 쇼핑몰 관리자 기능 추가',
+             'J404', 0.5, NULL FROM DUAL
+  ) S
+  ON (
+      D.PJWT_DATE = S.PJWT_DATE
+      AND D.PJW_CODE = S.PJW_CODE
+      AND D.PJWT_STCODE = S.PJWT_STCODE
+      AND D.PJWT_TIME = S.PJWT_TIME
+  )
+  WHEN MATCHED THEN
+      UPDATE SET
+          D.PJWT_CONTENT = S.PJWT_CONTENT,
+          D.ACTUAL_TIME = S.ACTUAL_TIME
+  WHEN NOT MATCHED THEN
+      INSERT (
+          PJWT_DATE, PJW_CODE, PJWT_STCODE, PJWT_TIME,
+          PJWT_CONTENT, PJWT_TYPE, ACTUAL_TIME, FILECODE
+      )
+      VALUES (
+          S.PJWT_DATE, S.PJW_CODE, S.PJWT_STCODE, S.PJWT_TIME,
+          S.PJWT_CONTENT, S.PJWT_TYPE, S.ACTUAL_TIME, S.FILECODE
+      );
+
+  ---
+  고정값 최종 정리
+
+  PJWT_DATE     = '20251202'  -- 작업 날짜
+  PJW_CODE      = '003243'    -- 프로젝트 업무 코드
+  PJWT_STCODE   = '100899'    -- 사원 코드
+  PJWT_TYPE     = 'J404'      -- 작업 유형
+  T_TIME        = 8           -- 총 시간
+
+  변경 필요 항목:
+  - PJWT_TIME: 시간대 (8~17)
+  - PJWT_CONTENT: 작업 내용
+  - ACTUAL_TIME: 실제 시간 (0.5 = 30분, 1.0 = 60분)
+
+  

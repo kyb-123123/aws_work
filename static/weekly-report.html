@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>업무보고 - WORKLOG</title>
+    <style>
+        body { font-family: sans-serif; margin: 0; padding: 0; background-color: #f4f7f6; color: #333; }
+
+        /* 상단 고정 메뉴바 */
+        .navbar {
+            background-color: #0056b3;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        .navbar-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+        }
+        .navbar-menu {
+            display: flex;
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+        .navbar-menu li {
+            margin: 0;
+        }
+        .navbar-menu a {
+            display: block;
+            color: white;
+            text-decoration: none;
+            padding: 18px 24px;
+            transition: background-color 0.3s ease;
+            font-weight: 500;
+        }
+        .navbar-menu a:hover {
+            background-color: #003d82;
+        }
+        .navbar-menu a.active {
+            background-color: #003d82;
+            border-bottom: 3px solid #fff;
+        }
+
+        /* 메인 컨텐츠 영역 */
+        .main-wrapper {
+            margin-top: 60px;
+            padding: 20px;
+            max-width: 1400px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .header {
+            background-color: #fff;
+            padding: 30px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            margin: 0 0 20px 0;
+            color: #0056b3;
+        }
+
+        .form-section {
+            background-color: #fff;
+            padding: 30px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #555;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        input[type="text"],
+        input[type="date"],
+        input[type="time"],
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 1rem;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            background-color: #007bff;
+            color: white;
+            cursor: pointer;
+            border-radius: 5px;
+            font-size: 1rem;
+            transition: background-color 0.3s ease;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        button.btn-success {
+            background-color: #28a745;
+        }
+
+        button.btn-success:hover {
+            background-color: #218838;
+        }
+
+        button.btn-warning {
+            background-color: #ffc107;
+            color: #333;
+        }
+
+        button.btn-warning:hover {
+            background-color: #e0a800;
+        }
+
+        .message {
+            padding: 12px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            font-weight: bold;
+            display: none;
+        }
+
+        .message.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            display: block;
+        }
+
+        .message.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            display: block;
+        }
+
+        .message.info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+            display: block;
+        }
+
+        .preview-section {
+            background-color: #fff;
+            padding: 30px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .preview-section h3 {
+            margin-top: 0;
+            color: #495057;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        table th {
+            background-color: #007bff;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: bold;
+        }
+
+        table td {
+            padding: 12px;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        table tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        .info-box {
+            background-color: #e7f3ff;
+            border-left: 4px solid #007bff;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+        }
+
+        .info-box h4 {
+            margin: 0 0 10px 0;
+            color: #0056b3;
+        }
+
+        .info-box p {
+            margin: 5px 0;
+            color: #555;
+        }
+
+        .schedule-info {
+            background-color: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+        }
+
+        .schedule-info h4 {
+            margin: 0 0 10px 0;
+            color: #856404;
+        }
+    </style>
+</head>
+<body>
+
+<!-- 상단 고정 메뉴바 -->
+<nav class="navbar">
+    <div class="navbar-container">
+        <ul class="navbar-menu">
+            <li><a href="/">홈</a></li>
+            <li><a href="/dashboard">업무일지</a></li>
+            <li><a href="/calendar">업무캘린더</a></li>
+            <li><a href="/weekly-report" class="active">업무보고</a></li>
+            <li><a href="/document-list">문서관리</a></li>
+            <li><a href="/settings">설정</a></li>
+        </ul>
+    </div>
+</nav>
+
+<!-- 메인 컨텐츠 -->
+<div class="main-wrapper">
+    <div class="header">
+        <h1>주간 업무보고</h1>
+        <p>주간 업무 내용을 엑셀 파일로 생성하고 구글 챗으로 전송합니다.</p>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+        <div class="schedule-info">
+            <h4>⏰ 자동 전송 일정</h4>
+            <p><strong>매주 금요일 오전 9시</strong>에 자동으로 해당 주의 업무 내용을 구글 챗으로 전송합니다.</p>
+            <p>파일명: <strong>전산팀_업무보고_강영보.xls</strong></p>
+        </div>
+
+        <div class="info-box">
+            <h4>📋 사용 방법</h4>
+            <p>1. 사원번호와 이름을 입력합니다.</p>
+            <p>2. 조회할 주간 범위(시작일 ~ 종료일)를 선택합니다.</p>
+            <p>3. "업무 내역 조회" 버튼을 클릭하여 데이터를 불러옵니다.</p>
+            <p>4. "AI 업무보고 작성"으로 보고서를 생성하고 엑셀로 다운로드합니다.</p>
+        </div>
+    </div>
+
+    <div class="form-section">
+        <div class="form-row">
+            <div class="form-group">
+                <label for="empCode">사원번호</label>
+                <input type="text" id="empCode" value="100899" placeholder="예: 100899">
+            </div>
+            <div class="form-group">
+                <label for="empName">이름</label>
+                <input type="text" id="empName" value="강영보" placeholder="예: 강영보">
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="startDate">시작일</label>
+                <input type="date" id="startDate">
+            </div>
+            <div class="form-group">
+                <label for="endDate">종료일</label>
+                <input type="date" id="endDate">
+            </div>
+        </div>
+
+        <div class="action-buttons">
+            <button onclick="loadWeeklyData()">업무 내역 조회</button>
+            <button class="btn-success" onclick="generateReport()" id="btnGenerate" disabled>AI 업무보고 작성</button>
+            <button class="btn-success" onclick="downloadExcel()" id="btnDownload" disabled>엑셀 다운로드</button>
+            <button class="btn-warning" onclick="sendToGoogleChat()" id="btnSend" disabled>구글 챗 전송</button>
+        </div>
+    </div>
+
+    <div id="message" class="message"></div>
+
+    <div class="preview-section" id="reportPreview" style="display: none;">
+        <h3>주간 업무보고 미리보기 (원본 형식)</h3>
+        <div style="text-align: right; margin-bottom: 5px; font-weight: bold;">전략기획부문</div>
+        <div style="margin-bottom: 10px; font-size: 1.1em; font-weight: bold;">전산팀 주간 주요 업무</div>
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="background-color: #f0f8ff;">
+                        <th style="padding: 8px; border: 1px solid #999; font-weight: bold; font-size: 0.9em; text-align: center; vertical-align: middle;">No.</th>
+                        <th style="padding: 8px; border: 1px solid #999; font-weight: bold; font-size: 0.9em; text-align: center; vertical-align: middle;">프로젝트</th>
+                        <th style="padding: 8px; border: 1px solid #999; font-weight: bold; font-size: 0.9em; min-width: 350px; text-align: center; vertical-align: middle;">업무내용</th>
+                        <th style="padding: 8px; border: 1px solid #999; font-weight: bold; font-size: 0.9em; text-align: center; vertical-align: middle;">목표<br>일수</th>
+                        <th style="padding: 8px; border: 1px solid #999; font-weight: bold; font-size: 0.9em; text-align: center; vertical-align: middle;">시작일</th>
+                        <th style="padding: 8px; border: 1px solid #999; font-weight: bold; font-size: 0.9em; text-align: center; vertical-align: middle;">목표일</th>
+                        <th style="padding: 8px; border: 1px solid #999; font-weight: bold; font-size: 0.9em; text-align: center; vertical-align: middle;">달성율</th>
+                        <th style="padding: 8px; border: 1px solid #999; font-weight: bold; font-size: 0.9em; text-align: center; vertical-align: middle;">실제<br>소요일</th>
+                        <th style="padding: 8px; border: 1px solid #999; font-weight: bold; font-size: 0.9em; text-align: center; vertical-align: middle;">업무<br>담당</th>
+                        <th style="padding: 8px; border: 1px solid #999; font-weight: bold; font-size: 0.9em; text-align: center; vertical-align: middle;">평가(지연사유)</th>
+                    </tr>
+                </thead>
+                <tbody id="reportTableBody">
+                </tbody>
+            </table>
+        </div>
+        <div class="action-buttons" style="margin-top: 20px;">
+            <button class="btn-success" onclick="downloadReportExcel()">바탕화면에 엑셀로 저장</button>
+        </div>
+    </div>
+
+    <div class="preview-section" id="previewSection" style="display: none;">
+        <h3>업무 내역 미리보기</h3>
+        <table id="workTable">
+            <thead>
+                <tr>
+                    <th>날짜</th>
+                    <th>시간</th>
+                    <th>프로젝트</th>
+                    <th>업무 내용</th>
+                    <th>소요시간</th>
+                </tr>
+            </thead>
+            <tbody id="workTableBody">
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    let weeklyData = [];
+    let reportText = '';
+
+    // 페이지 로드 시 이번 주 월요일~금요일로 설정
+    document.addEventListener('DOMContentLoaded', () => {
+        const today = new Date();
+        const dayOfWeek = today.getDay(); // 0: 일요일, 1: 월요일, ..., 6: 토요일
+
+        // 이번 주 월요일 계산
+        const monday = new Date(today);
+        const diff = today.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1);
+        monday.setDate(diff);
+
+        // 이번 주 금요일 계산
+        const friday = new Date(monday);
+        friday.setDate(monday.getDate() + 4);
+
+        document.getElementById('startDate').valueAsDate = monday;
+        document.getElementById('endDate').valueAsDate = friday;
+    });
+
+    async function loadWeeklyData() {
+        const empCode = document.getElementById('empCode').value.trim();
+        const empName = document.getElementById('empName').value.trim();
+        const startDate = document.getElementById('startDate').value;
+        const endDate = document.getElementById('endDate').value;
+        const messageDiv = document.getElementById('message');
+        const previewSection = document.getElementById('previewSection');
+        const btnDownload = document.getElementById('btnDownload');
+        const btnSend = document.getElementById('btnSend');
+
+        if (!empCode || !empName || !startDate || !endDate) {
+            messageDiv.textContent = '모든 필드를 입력해주세요.';
+            messageDiv.className = 'message error';
+            return;
+        }
+
+        messageDiv.textContent = '업무 내역을 조회하는 중...';
+        messageDiv.className = 'message info';
+        previewSection.style.display = 'none';
+        btnDownload.disabled = true;
+        btnSend.disabled = true;
+
+        try {
+            const response = await fetch('/get-weekly-report', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    empCode: empCode,
+                    empName: empName,
+                    startDate: startDate,
+                    endDate: endDate
+                })
+            });
+
+            const result = await response.json();
+
+            if (response.ok && result.status === 'success') {
+                weeklyData = result.data;
+                displayWeeklyData(weeklyData);
+                messageDiv.textContent = `✅ ${weeklyData.length}건의 업무 내역을 조회했습니다.`;
+                messageDiv.className = 'message success';
+                previewSection.style.display = 'block';
+                btnDownload.disabled = false;
+                btnSend.disabled = false;
+                document.getElementById('btnGenerate').disabled = false;
+            } else {
+                throw new Error(result.message || '조회에 실패했습니다.');
+            }
+        } catch (error) {
+            messageDiv.textContent = '❌ 오류: ' + error.message;
+            messageDiv.className = 'message error';
+        }
+    }
+
+    function displayWeeklyData(data) {
+        const tbody = document.getElementById('workTableBody');
+        tbody.innerHTML = '';
+
+        if (data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">조회된 업무 내역이 없습니다.</td></tr>';
+            return;
+        }
+
+        data.forEach(row => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${row.date}</td>
+                <td>${row.time}:00</td>
+                <td>${row.project_code}</td>
+                <td>${row.content}</td>
+                <td>${row.actual_time}시간</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    async function downloadExcel() {
+        if (weeklyData.length === 0) {
+            alert('먼저 업무 내역을 조회해주세요.');
+            return;
+        }
+
+        const empCode = document.getElementById('empCode').value.trim();
+        const empName = document.getElementById('empName').value.trim();
+        const startDate = document.getElementById('startDate').value;
+        const endDate = document.getElementById('endDate').value;
+        const messageDiv = document.getElementById('message');
+
+        messageDiv.textContent = '엑셀 파일을 생성하는 중...';
+        messageDiv.className = 'message info';
+
+        try {
+            const response = await fetch('/download-weekly-excel', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    empCode: empCode,
+                    empName: empName,
+                    startDate: startDate,
+                    endDate: endDate,
+                    data: weeklyData
+                })
+            });
+
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `전산팀_업무보고_${empName}.xls`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                messageDiv.textContent = '✅ 엑셀 파일이 다운로드되었습니다.';
+                messageDiv.className = 'message success';
+            } else {
+                throw new Error('엑셀 파일 생성에 실패했습니다.');
+            }
+        } catch (error) {
+            messageDiv.textContent = '❌ 오류: ' + error.message;
+            messageDiv.className = 'message error';
+        }
+    }
+
+    async function sendToGoogleChat() {
+        if (weeklyData.length === 0) {
+            alert('먼저 업무 내역을 조회해주세요.');
+            return;
+        }
+
+        const empCode = document.getElementById('empCode').value.trim();
+        const empName = document.getElementById('empName').value.trim();
+        const startDate = document.getElementById('startDate').value;
+        const endDate = document.getElementById('endDate').value;
+        const messageDiv = document.getElementById('message');
+
+        if (!confirm('구글 챗으로 업무보고를 전송하시겠습니까?')) {
+            return;
+        }
+
+        messageDiv.textContent = '구글 챗으로 전송하는 중...';
+        messageDiv.className = 'message info';
+
+        try {
+            const response = await fetch('/send-to-google-chat', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    empCode: empCode,
+                    empName: empName,
+                    startDate: startDate,
+                    endDate: endDate,
+                    data: weeklyData
+                })
+            });
+
+            const result = await response.json();
+
+            if (response.ok && result.status === 'success') {
+                messageDiv.textContent = '✅ 구글 챗으로 전송되었습니다.';
+                messageDiv.className = 'message success';
+            } else {
+                throw new Error(result.message || '전송에 실패했습니다.');
+            }
+        } catch (error) {
+            messageDiv.textContent = '❌ 오류: ' + error.message;
+            messageDiv.className = 'message error';
+        }
+    }
+
+    async function generateReport() {
+        if (weeklyData.length === 0) {
+            alert('먼저 업무 내역을 조회해주세요.');
+            return;
+        }
+
+        const empName = document.getElementById('empName').value.trim();
+        const startDate = document.getElementById('startDate').value;
+        const endDate = document.getElementById('endDate').value;
+        const messageDiv = document.getElementById('message');
+        const reportPreview = document.getElementById('reportPreview');
+
+        messageDiv.textContent = 'AI가 업무보고서를 작성하는 중...';
+        messageDiv.className = 'message info';
+        reportPreview.style.display = 'none';
+
+        // 날짜별로 그룹화하여 미리보기 생성
+        const groupedByDate = {};
+        weeklyData.forEach(item => {
+            if (!groupedByDate[item.date]) {
+                groupedByDate[item.date] = [];
+            }
+            groupedByDate[item.date].push(item);
+        });
+
+        // 테이블 생성
+        const tbody = document.getElementById('reportTableBody');
+        tbody.innerHTML = '';
+
+        let no = 1;
+        for (const [date, items] of Object.entries(groupedByDate).sort()) {
+            const tr = document.createElement('tr');
+
+            // 날짜 형식 변환: YYYY-MM-DD -> YY.MM.DD
+            const dateParts = date.split('-');
+            const formattedDate = `${dateParts[0].substring(2)}.${dateParts[1]}.${dateParts[2]}`;
+
+            // 업무 내용 요약 (최대 3개)
+            const contents = items.map(i => i.content);
+            let workSummary = contents.slice(0, 3).join(' / ');
+            if (contents.length > 3) {
+                workSummary += ` 외 ${contents.length - 3}건`;
+            }
+
+            // 총 소요시간 계산
+            const totalHours = items.reduce((sum, i) => sum + (i.actual_time || 1.0), 0);
+            const project = items[0].project_code || '서버';
+
+            // 스타일 약어
+            const style_center = `padding: 8px; border: 1px solid #999; font-size: 0.9em; text-align: center; vertical-align: middle;`;
+            const style_left = `padding: 8px 8px 8px 12px; border: 1px solid #999; font-size: 0.9em; text-align: left; vertical-align: top;`;
+
+            tr.innerHTML = `
+                <td style="${style_center}"></td>
+                <td style="${style_left}">${project}</td>
+                <td style="${style_left}">${workSummary.replace(/ \/ /g, '<br>')}</td>
+                <td style="${style_center}"></td>
+                <td style="${style_center}">${formattedDate}</td>
+                <td style="${style_center}">${formattedDate}</td>
+                <td style="${style_center}">100%</td>
+                <td style="${style_center}"></td>
+                <td style="${style_center}">${empName}</td>
+                <td style="${style_left}"></td>
+            `;
+            tbody.appendChild(tr);
+            no++;
+        }
+
+        reportText = 'Generated'; // 플래그 설정
+        messageDiv.textContent = '✅ 주간 업무보고서가 생성되었습니다.';
+        messageDiv.className = 'message success';
+        reportPreview.style.display = 'block';
+    }
+
+    async function downloadReportExcel() {
+        if (!reportText || weeklyData.length === 0) {
+            alert('먼저 업무보고서를 생성해주세요.');
+            return;
+        }
+
+        const empName = document.getElementById('empName').value.trim();
+        const startDate = document.getElementById('startDate').value;
+        const endDate = document.getElementById('endDate').value;
+        const messageDiv = document.getElementById('message');
+
+        messageDiv.textContent = '엑셀 파일을 생성하는 중...';
+        messageDiv.className = 'message info';
+
+        try {
+            const requestData = {
+                empName: empName,
+                startDate: startDate,
+                endDate: endDate,
+                data: weeklyData
+            };
+
+            console.log('전송 데이터:', requestData);
+
+            const response = await fetch('/download-report-excel', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(requestData)
+            });
+
+            console.log('응답 상태:', response.status, response.statusText);
+
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+
+                // 날짜 형식 변환: 2025-01-01 -> 250101
+                const startFormatted = startDate.replace(/-/g, '').substring(2);
+                const endFormatted = endDate.replace(/-/g, '').substring(2);
+
+                a.download = `전산팀_업무보고_${empName}_${startFormatted}_${endFormatted}.xls`;
+                document.body.appendChild(a);
+                a.click();
+
+                // 약간의 지연 후 정리
+                setTimeout(() => {
+                    window.URL.revokeObjectURL(url);
+                    document.body.removeChild(a);
+                }, 100);
+
+                messageDiv.textContent = `✅ 엑셀 파일이 다운로드되었습니다: 전산팀_업무보고_${empName}_${startFormatted}_${endFormatted}.xls`;
+                messageDiv.className = 'message success';
+            } else {
+                const errorText = await response.text();
+                console.error('서버 응답:', errorText);
+                throw new Error('엑셀 파일 생성에 실패했습니다.');
+            }
+        } catch (error) {
+            console.error('다운로드 에러:', error);
+            messageDiv.textContent = '❌ 오류: ' + error.message;
+            messageDiv.className = 'message error';
+        }
+    }
+</script>
+
+<script src="/static/env-indicator.js"></script>
+</body>
+</html>

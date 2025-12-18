@@ -1,0 +1,19 @@
+version: '3.8'
+
+services:
+  python-app:
+    build: .
+    container_name: python-oracle-app
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+    working_dir: /app
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+    environment:
+      # 원격 Oracle 서버 정보
+      - ORACLE_HOST=43.202.23.76
+      - ORACLE_PORT=1521
+      - ORACLE_SID=orcl
+      - ORACLE_USER=pbkadmin
+      - ORACLE_PASSWORD=alsudhktjrfb

@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>업무일지 - WORKLOG</title>
+    <style>
+        body { font-family: sans-serif; margin: 0; padding: 0; background-color: #f4f7f6; color: #333; }
+
+        /* 상단 고정 메뉴바 */
+        .navbar {
+            background-color: #0056b3;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        .navbar-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+        }
+        .navbar-menu {
+            display: flex;
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+        .navbar-menu li {
+            margin: 0;
+        }
+        .navbar-menu a {
+            display: block;
+            color: white;
+            text-decoration: none;
+            padding: 18px 24px;
+            transition: background-color 0.3s ease;
+            font-weight: 500;
+        }
+        .navbar-menu a:hover {
+            background-color: #003d82;
+        }
+        .navbar-menu a.active {
+            background-color: #003d82;
+            border-bottom: 3px solid #fff;
+        }
+
+        /* 메인 컨텐츠 영역 - 메뉴바 높이만큼 여백 추가 */
+        .main-wrapper {
+            margin-top: 60px;
+            padding: 20px;
+        }
+        .header { background-color: #fff; padding: 20px; margin-bottom: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        h1 { margin: 0 0 20px 0; color: #0056b3; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; color: #555; font-size: 0.9em; }
+        input[type="date"], input[type="text"], textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 1rem;
+        }
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+        .action-buttons { display: flex; gap: 10px; margin-top: 20px; }
+        button {
+            padding: 12px 24px;
+            border: none;
+            background-color: #007bff;
+            color: white;
+            cursor: pointer;
+            border-radius: 5px;
+            font-size: 1rem;
+            transition: background-color 0.3s ease;
+            white-space: nowrap;
+        }
+        button:hover { background-color: #0056b3; }
+        button:disabled { background-color: #ccc; cursor: not-allowed; }
+        .message {
+            padding: 12px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            font-weight: bold;
+            display: none;
+        }
+        .message.success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .message.error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .main-content { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .panel {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .panel h3 {
+            margin-top: 0;
+            color: #495057;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        .queries-output {
+            font-family: 'Courier New', Courier, monospace;
+            white-space: pre-wrap;
+            max-height: 600px;
+            overflow-y: auto;
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            border: 1px solid #dee2e6;
+            font-size: 0.85em;
+        }
+        .work-list {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        .work-item {
+            padding: 12px;
+            margin-bottom: 10px;
+            background-color: #f8f9fa;
+            border-left: 4px solid #007bff;
+            border-radius: 4px;
+        }
+        .work-item .time {
+            font-weight: bold;
+            color: #007bff;
+            margin-bottom: 5px;
+        }
+        .work-item .content {
+            color: #333;
+        }
+        .note {
+            font-size: 0.85em;
+            color: #777;
+            margin-top: 8px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- 상단 고정 메뉴바 -->
+<nav class="navbar">
+    <div class="navbar-container">
+        <ul class="navbar-menu">
+            <li><a href="/">홈</a></li>
+            <li><a href="/dashboard">업무일지</a></li>
+            <li><a href="/worklog">업무분석</a></li>
+            <li><a href="/weekly-report">업무보고</a></li>
+            <li><a href="/settings">설정</a></li>
+        </ul>
+    </div>
+</nav>
+
+<!-- 메인 컨텐츠 -->
+<div class="main-wrapper">
+<div class="header">
+    <h1>AI 업무일지 작성</h1>
+
+    <div class="form-group">
+        <label for="pjwtDate">날짜</label>
+        <input type="date" id="pjwtDate" required>
+    </div>
+
+    <div class="form-group">
+        <label for="pjwtStcode">직원 코드</label>
+        <input type="text" id="pjwtStcode" placeholder="100899" required maxlength="6" value="100899">
+    </div>
+
+    <div class="form-group">
+        <label for="workContent">오늘의 주요 업무</label>
+        <textarea id="workContent" placeholder="예: 더존 API 작업 및 쇼핑몰 디자인 업데이트">더존 API 작업 및 쇼핑몰 디자인 업데이트</textarea>
+        <div class="note">AI가 업무 내용을 분석하여 시간대별로 자동 분배합니다.</div>
+    </div>
+
+    <div class="action-buttons">
+        <button type="button" onclick="loadWorkLog()">조회</button>
+        <button type="button" onclick="simulateWorkLog()">생성</button>
+        <button type="button" onclick="executeQueries()" style="background-color: #28a745;" id="btnExecute" disabled>저장</button>
+        <button type="button" onclick="deleteWorkLog()" style="background-color: #dc3545;">삭제</button>
+    </div>
+
+    <div id="message" class="message"></div>
+</div>
+
+<div class="main-content">
+    <div class="panel">
+        <h3>SQL 쿼리 미리보기</h3>
+        <div class="queries-output" id="sqlQueries">여기에 생성된 SQL 쿼리가 표시됩니다.</div>
+    </div>
+
+    <div class="panel">
+        <h3>업무 내역</h3>
+        <div class="work-list" id="workList">
+            여기에 AI가 생성한 업무 내역이 표시됩니다.
+        </div>
+    </div>
+</div>
+
+<script>
+    let generatedQueries = [];
+
+    // 페이지 로드 시 오늘 날짜로 기본 설정 및 데이터 자동 조회
+    document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('pjwtDate').valueAsDate = new Date();
+        loadWorkLog(); // 자동으로 데이터 조회
+    });
+
+    async function loadWorkLog() {
+        const pjwtDate = document.getElementById('pjwtDate').value;
+        const pjwtStcode = document.getElementById('pjwtStcode').value;
+        const messageDiv = document.getElementById('message');
+        const sqlQueriesDiv = document.getElementById('sqlQueries');
+        const workListDiv = document.getElementById('workList');
+
+        if (!pjwtDate || !pjwtStcode) {
+            alert('날짜와 직원 코드를 입력해주세요.');
+            return;
+        }
+
+        messageDiv.style.display = 'none';
+        sqlQueriesDiv.textContent = '조회 중...';
+        workListDiv.textContent = '조회 중...';
+
+        try {
+            const response = await fetch('/get-worklog', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    pjwtDate: pjwtDate,
+                    pjwtStcode: pjwtStcode
+                })
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                const workDetails = result.work_details || [];
+
+                if (workDetails.length > 0) {
+                    messageDiv.textContent = '✅ ' + result.message;
+                    messageDiv.className = 'message success';
+                    messageDiv.style.display = 'block';
+
+                    // 업무 내역 표시
+                    workListDiv.innerHTML = workDetails.map(work => {
+                        const timeLabel = work.is_30min ? `${work.time}시 (30분)` : `${work.time}시 (1시간)`;
+                        return `
+                            <div class="work-item">
+                                <div class="time">${timeLabel}</div>
+                                <div class="content">${work.content}</div>
+                            </div>
+                        `;
+                    }).join('');
+
+                    sqlQueriesDiv.textContent = '조회된 데이터입니다. "생성" 버튼을 눌러 새로 생성하거나 수정하세요.';
+                } else {
+                    messageDiv.textContent = 'ℹ️ 해당 날짜에 등록된 업무 내역이 없습니다.';
+                    messageDiv.className = 'message';
+                    messageDiv.style.display = 'block';
+                    sqlQueriesDiv.textContent = '등록된 데이터가 없습니다.';
+                    workListDiv.textContent = '등록된 데이터가 없습니다. "생성" 버튼을 눌러 업무 내역을 생성하세요.';
+                }
+            } else {
+                throw new Error(result.error || result.message || '조회에 실패했습니다.');
+            }
+        } catch (error) {
+            messageDiv.textContent = '❌ 조회 오류: ' + error.message;
+            messageDiv.className = 'message error';
+            messageDiv.style.display = 'block';
+            sqlQueriesDiv.textContent = '조회 실패';
+            workListDiv.textContent = '조회 실패';
+        }
+    }
+
+    async function simulateWorkLog() {
+        const pjwtDate = document.getElementById('pjwtDate').value;
+        const pjwtStcode = document.getElementById('pjwtStcode').value;
+        const workContent = document.getElementById('workContent').value.trim();
+        const messageDiv = document.getElementById('message');
+        const sqlQueriesDiv = document.getElementById('sqlQueries');
+        const workListDiv = document.getElementById('workList');
+        const btnExecute = document.getElementById('btnExecute');
+
+        messageDiv.style.display = 'none';
+        btnExecute.disabled = true;
+        generatedQueries = [];
+
+        if (!pjwtDate || !pjwtStcode) {
+            alert('날짜와 직원 코드를 입력해주세요.');
+            return;
+        }
+        if (workContent === '') {
+            alert('최소 하나 이상의 주요 업무 내용을 입력해주세요.');
+            return;
+        }
+
+        const contents = [workContent];
+        const data = {
+            pjwtDate: pjwtDate,
+            pjwtStcode: pjwtStcode,
+            contents: contents
+        };
+
+        messageDiv.textContent = 'AI가 업무일지를 분석 및 생성 중...';
+        messageDiv.className = 'message';
+        messageDiv.style.display = 'block';
+        sqlQueriesDiv.textContent = '생성 중...';
+        workListDiv.textContent = '생성 중...';
+
+        try {
+            const response = await fetch('/simulate-worklog', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                generatedQueries = result.queries || [];
+                messageDiv.textContent = '✅ 업무일지가 생성되었습니다.';
+                messageDiv.className = 'message success';
+
+                // SQL 쿼리 표시
+                sqlQueriesDiv.textContent = generatedQueries.join('\n\n');
+
+                // 업무 내역 표시
+                const workDetails = result.work_details || [];
+                if (workDetails.length > 0) {
+                    workListDiv.innerHTML = workDetails.map(work => {
+                        const timeLabel = work.is_30min ? `${work.time}시 (30분)` : `${work.time}시 (1시간)`;
+                        return `
+                            <div class="work-item">
+                                <div class="time">${timeLabel}</div>
+                                <div class="content">${work.content}</div>
+                            </div>
+                        `;
+                    }).join('');
+                } else {
+                    workListDiv.textContent = '생성된 업무 내역이 없습니다.';
+                }
+
+                btnExecute.disabled = false;
+            } else {
+                throw new Error(result.detail || result.message || '쿼리 생성에 실패했습니다.');
+            }
+        } catch (error) {
+            messageDiv.textContent = '❌ 오류: ' + error.message;
+            messageDiv.className = 'message error';
+            messageDiv.style.display = 'block';
+            sqlQueriesDiv.textContent = '생성 실패';
+            workListDiv.textContent = '생성 실패';
+        }
+    }
+
+    async function executeQueries() {
+        if (generatedQueries.length === 0) {
+            alert('먼저 "쿼리 생성 미리보기"를 실행해주세요.');
+            return;
+        }
+
+        if (!confirm('생성된 쿼리를 데이터베이스에 저장하시겠습니까?')) {
+            return;
+        }
+
+        const messageDiv = document.getElementById('message');
+        const btnExecute = document.getElementById('btnExecute');
+
+        messageDiv.textContent = '데이터베이스에 저장 중...';
+        messageDiv.className = 'message';
+        messageDiv.style.display = 'block';
+        btnExecute.disabled = true;
+
+        try {
+            const response = await fetch('/execute-queries', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ queries: generatedQueries })
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                messageDiv.textContent = '✅ ' + result.message;
+                messageDiv.className = 'message success';
+            } else {
+                throw new Error(result.error || result.message || 'DB 저장에 실패했습니다.');
+            }
+        } catch (error) {
+            messageDiv.textContent = '❌ DB 저장 오류: ' + error.message;
+            messageDiv.className = 'message error';
+            btnExecute.disabled = false;
+        }
+    }
+
+    async function deleteWorkLog() {
+        const pjwtDate = document.getElementById('pjwtDate').value;
+        const pjwtStcode = document.getElementById('pjwtStcode').value;
+        const messageDiv = document.getElementById('message');
+
+        if (!pjwtDate || !pjwtStcode) {
+            alert('날짜와 직원 코드를 입력해주세요.');
+            return;
+        }
+
+        if (!confirm(`${pjwtDate} 날짜의 ${pjwtStcode} 사원 업무 데이터를 삭제하시겠습니까?`)) {
+            return;
+        }
+
+        messageDiv.textContent = '삭제 중...';
+        messageDiv.className = 'message';
+        messageDiv.style.display = 'block';
+
+        try {
+            const response = await fetch('/delete-worklog', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    pjwtDate: pjwtDate,
+                    pjwtStcode: pjwtStcode
+                })
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                messageDiv.textContent = '✅ ' + result.message;
+                messageDiv.className = 'message success';
+            } else {
+                throw new Error(result.error || result.message || '삭제에 실패했습니다.');
+            }
+        } catch (error) {
+            messageDiv.textContent = '❌ 삭제 오류: ' + error.message;
+            messageDiv.className = 'message error';
+        }
+    }
+</script>
+</div>
+</body>
+</html>
