@@ -1612,6 +1612,7 @@ async def get_documents(request: dict):
     sear_keyword = request.get("searKeyword", "")
     sear_sdate = request.get("searSdate", "")
     sear_edate = request.get("searEdate", "")
+    sear_emp_code = request.get("searEmpCode", "")
 
     try:
         conn = mysql.connector.connect(
@@ -1625,6 +1626,10 @@ async def get_documents(request: dict):
         # WHERE 조건 구성
         where_clause = "WHERE 1=1"
         params = []
+
+        if sear_emp_code:
+            where_clause += " AND A.PRS_NUM = %s"
+            params.append(sear_emp_code)
 
         if sear_keyword:
             where_clause += f" AND A.{sear_key} LIKE %s"

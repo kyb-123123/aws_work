@@ -126,6 +126,9 @@
     </nav>
 
     <div class="content-wrapper">
+        <div class="employee-info mb-3">
+            <span class="badge bg-info text-dark">인트라넷 사원본호: <span id="employeeCode">20210705</span></span>
+        </div>
         <!-- Search Box -->
         <div class="search-box">
             <div class="row g-3">
@@ -275,7 +278,8 @@
                 searKey: $('#searKey').val(),
                 searKeyword: $('#searKeyword').val(),
                 searSdate: $('#searSdate').val(),
-                searEdate: $('#searEdate').val()
+                searEdate: $('#searEdate').val(),
+                searEmpCode: '20210705'
             };
 
             $.ajax({
