@@ -62,7 +62,10 @@
       "Bash(git config:*)",
       "Bash(git add:*)",
       "Bash(git commit:*)",
-      "Bash(git push:*)"
+      "Bash(git push:*)",
+      "Bash(C:UserskkkAppDataLocalPythonbinpython.exe --version)",
+      "Bash(del \"D:\\\\DEV\\\\aws-work\\\\docker-compose-remote.yml\")",
+      "Bash(rm:*)"
     ],
     "deny": [],
     "ask": []
