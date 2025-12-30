@@ -5,20 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>문서관리 - 목록</title>
 
-    <!-- Bootstrap CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- DataTables CSS -->
-    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css">
-    <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.2/css/buttons.bootstrap5.min.css">
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
 
     <style>
+        * { box-sizing: border-box; }
         body {
-            background-color: #f8f9fa;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: sans-serif;
             margin: 0;
             padding: 0;
+            background-color: #f4f7f6;
+            color: #333;
         }
 
         /* 상단 고정 메뉴바 */
@@ -32,7 +29,7 @@
             box-shadow: 0 2px 8px rgba(0,0,0,0.2);
         }
         .navbar-container {
-            max-width: 1400px;
+            max-width: 1600px;
             margin: 0 auto;
             display: flex;
             align-items: center;
@@ -63,50 +60,157 @@
             border-bottom: 3px solid #fff;
         }
 
-        .content-wrapper {
+        /* 메인 컨텐츠 영역 */
+        .main-wrapper {
             margin-top: 60px;
             padding: 20px;
-            max-width: 1400px;
+            max-width: 1600px;
             margin-left: auto;
             margin-right: auto;
         }
-        .card {
-            border: none;
-            border-radius: 10px;
-            box-shadow: 0 2px 8px rgba(0,0,0,.1);
+
+        .employee-info {
+            margin-bottom: 15px;
         }
-        .card-header {
-            background: white;
-            border-bottom: 2px solid #667eea;
-            font-weight: 600;
-            padding: 15px 20px;
+
+        .badge {
+            display: inline-block;
+            padding: 8px 15px;
+            background-color: #17a2b8;
+            color: white;
+            border-radius: 4px;
+            font-size: 0.9em;
+            font-weight: 500;
         }
+
+        /* 검색 박스 */
         .search-box {
             background: white;
-            padding: 20px;
-            border-radius: 10px;
+            padding: 25px;
+            border-radius: 8px;
             margin-bottom: 20px;
-            box-shadow: 0 2px 4px rgba(0,0,0,.05);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
         }
+
+        .search-row {
+            display: grid;
+            grid-template-columns: 200px 1fr 200px 200px 100px;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #555;
+            font-size: 0.9em;
+        }
+
+        input[type="text"],
+        input[type="date"],
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            background-color: #007bff;
+            color: white;
+            cursor: pointer;
+            border-radius: 5px;
+            font-size: 1rem;
+            transition: background-color 0.3s ease;
+            white-space: nowrap;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        button.btn-success {
+            background-color: #28a745;
+        }
+
+        button.btn-success:hover {
+            background-color: #218838;
+        }
+
+        /* 카드 스타일 */
+        .card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .card-header {
+            background: white;
+            border-bottom: 2px solid #007bff;
+            padding: 15px 20px;
+            font-weight: 600;
+            color: #333;
+            font-size: 1.1em;
+        }
+
+        .card-body {
+            padding: 20px;
+        }
+
+        /* DataTables 스타일 커스터마이징 */
+        table.dataTable {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
         table.dataTable thead th {
             background-color: #f8f9fa;
             font-weight: 600;
             border-bottom: 2px solid #dee2e6;
+            padding: 12px;
+            text-align: left;
         }
+
+        table.dataTable tbody td {
+            padding: 12px;
+            border-bottom: 1px solid #dee2e6;
+        }
+
         table.dataTable tbody tr:hover {
             background-color: #f0f7ff;
             cursor: pointer;
         }
-        .btn-primary {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            border: none;
-        }
-        .btn-primary:hover {
-            opacity: 0.9;
-        }
-        .badge {
-            padding: 5px 10px;
+
+        .status-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 4px;
             font-size: 0.85em;
+            font-weight: 500;
+        }
+
+        .status-badge.success {
+            background-color: #28a745;
+            color: white;
+        }
+
+        .status-badge.primary {
+            background-color: #007bff;
+            color: white;
+        }
+
+        .status-badge.secondary {
+            background-color: #6c757d;
+            color: white;
         }
     </style>
 </head>
@@ -125,55 +229,51 @@
         </div>
     </nav>
 
-    <div class="content-wrapper">
-        <div class="employee-info mb-3">
-            <span class="badge bg-info text-dark">인트라넷 사원본호: <span id="employeeCode">20210705</span></span>
+    <div class="main-wrapper">
+        <div class="employee-info">
+            <span class="badge">인트라넷 사원번호: <span id="employeeCode">20210705</span></span>
         </div>
+
         <!-- Search Box -->
         <div class="search-box">
-            <div class="row g-3">
-                <div class="col-md-3">
-                    <label class="form-label">검색 구분</label>
-                    <select class="form-select" id="searKey">
+            <div class="search-row">
+                <div class="form-group">
+                    <label>검색 구분</label>
+                    <select id="searKey">
                         <option value="TITLE">제목</option>
                         <option value="CONTENTS">내용</option>
                         <option value="APPV_DOC_CODE">문서번호</option>
                     </select>
                 </div>
-                <div class="col-md-4">
-                    <label class="form-label">검색어</label>
-                    <input type="text" class="form-control" id="searKeyword" placeholder="검색어를 입력하세요">
+                <div class="form-group">
+                    <label>검색어</label>
+                    <input type="text" id="searKeyword" placeholder="검색어를 입력하세요">
                 </div>
-                <div class="col-md-2">
-                    <label class="form-label">시작일</label>
-                    <input type="date" class="form-control" id="searSdate">
+                <div class="form-group">
+                    <label>시작일</label>
+                    <input type="date" id="searSdate">
                 </div>
-                <div class="col-md-2">
-                    <label class="form-label">종료일</label>
-                    <input type="date" class="form-control" id="searEdate">
+                <div class="form-group">
+                    <label>종료일</label>
+                    <input type="date" id="searEdate">
                 </div>
-                <div class="col-md-1 d-flex align-items-end">
-                    <button type="button" class="btn btn-primary w-100" onclick="searchDocuments()">
-                        <i class="fas fa-search"></i> 검색
-                    </button>
+                <div class="form-group">
+                    <label>&nbsp;</label>
+                    <button type="button" onclick="searchDocuments()">검색</button>
                 </div>
             </div>
-            <div class="row mt-3">
-                <div class="col-md-12">
-                    <button type="button" class="btn btn-success" onclick="openInputForm()">
-                        <i class="fas fa-plus"></i> 문서 작성
-                    </button>
-                </div>
+            <div>
+                <button type="button" class="btn-success" onclick="openInputForm()">문서 작성</button>
             </div>
         </div>
 
         <!-- Document Table -->
         <div class="card">
             <div class="card-header">
-                <i class="fas fa-list"></i> 문서 목록
+                문서 목록
             </div>
             <div class="card-body">
-                <table id="documentTable" class="table table-hover table-striped" style="width:100%">
+                <table id="documentTable" style="width:100%">
                     <thead>
                         <tr>
                             <th>문서번호</th>
@@ -193,12 +293,8 @@
 
     <!-- jQuery -->
     <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
-    <!-- Bootstrap JS -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <!-- DataTables JS -->
     <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
-    <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
-    <script src="https://cdn.datatables.net/buttons/2.4.2/js/dataTables.buttons.min.js"></script>
 
     <script>
         let dataTable;
@@ -257,8 +353,8 @@
                     {
                         data: 'T_STAT_NM',
                         render: function(data, type, row) {
-                            const badgeClass = data == '완결' ? 'bg-success' : data == '진행중' ? 'bg-primary' : 'bg-secondary';
-                            return `<span class="badge ${badgeClass}">${data}</span>`;
+                            const badgeClass = data == '완결' ? 'success' : data == '진행중' ? 'primary' : 'secondary';
+                            return `<span class="status-badge ${badgeClass}">${data}</span>`;
                         }
                     }
                 ]
@@ -316,5 +412,6 @@
             }
         });
     </script>
+    <script src="/static/env-indicator.js"></script>
 </body>
 </html>

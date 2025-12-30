@@ -65,7 +65,10 @@
       "Bash(git push:*)",
       "Bash(C:UserskkkAppDataLocalPythonbinpython.exe --version)",
       "Bash(del \"D:\\\\DEV\\\\aws-work\\\\docker-compose-remote.yml\")",
-      "Bash(rm:*)"
+      "Bash(rm:*)",
+      "Bash(docker logout:*)",
+      "Bash(docker info:*)",
+      "Bash(Select-Object -First 5)"
     ],
     "deny": [],
     "ask": []

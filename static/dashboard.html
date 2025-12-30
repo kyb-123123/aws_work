@@ -128,6 +128,7 @@
         .calendar-day {
             aspect-ratio: 1;
             display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
             border: 1px solid #dee2e6;
@@ -136,6 +137,7 @@
             transition: all 0.2s ease;
             font-size: 0.9em;
             position: relative;
+            padding: 2px;
         }
 
         .calendar-day:hover {
@@ -166,18 +168,35 @@
             border-color: #dee2e6;
         }
 
-        .calendar-day.has-worklog::after {
-            content: '';
-            position: absolute;
-            bottom: 3px;
-            width: 4px;
-            height: 4px;
-            background-color: #28a745;
-            border-radius: 50%;
+        .calendar-day.has-data {
+            background-color: #d4edda;
+            border-color: #28a745;
         }
 
-        .calendar-day.selected.has-worklog::after {
-            background-color: #fff;
+        .calendar-day.selected.has-data {
+            background-color: #0056b3;
+        }
+
+        .day-number {
+            font-size: 0.9rem;
+        }
+
+        .day-summary {
+            font-size: 0.65rem;
+            color: #666;
+            text-align: center;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            width: 100%;
+        }
+
+        .calendar-day.selected .day-summary {
+            color: #fff;
+        }
+
+        .calendar-day.today .day-summary {
+            color: #333;
         }
 
         /* 우측 일지 작성 영역 */
@@ -471,6 +490,7 @@
     let generatedQueries = [];
     let currentDate = new Date();
     let selectedDate = new Date();
+    let monthlyWorkData = {}; // { 'YYYY-MM-DD': [...workDetails] }
 
     // 페이지 로드 시 초기화
     document.addEventListener('DOMContentLoaded', () => {
@@ -480,7 +500,7 @@
 
     // 캘린더 초기화
     function initCalendar() {
-        renderCalendar();
+        loadMonthlyWorklog();
     }
 
     // 캘린더 렌더링
@@ -514,7 +534,8 @@
         const today = new Date();
         for (let day = 1; day <= lastDate; day++) {
             const date = new Date(year, month, day);
-            const dayDiv = createDayElement(day, '');
+            const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            const dayDiv = createDayElement(day, '', dateStr);
 
             // 오늘 날짜 체크
             if (date.toDateString() === today.toDateString()) {
@@ -539,10 +560,26 @@
     }
 
     // 날짜 요소 생성
-    function createDayElement(day, className) {
+    function createDayElement(day, className, dateStr = null) {
         const dayDiv = document.createElement('div');
         dayDiv.className = 'calendar-day ' + className;
-        dayDiv.textContent = day;
+
+        const dayNumber = document.createElement('div');
+        dayNumber.className = 'day-number';
+        dayNumber.textContent = day;
+        dayDiv.appendChild(dayNumber);
+
+        const daySummary = document.createElement('div');
+        daySummary.className = 'day-summary';
+        dayDiv.appendChild(daySummary);
+
+        // 업무 데이터가 있으면 표시
+        if (dateStr && monthlyWorkData[dateStr] && monthlyWorkData[dateStr].length > 0) {
+            const count = monthlyWorkData[dateStr].length;
+            daySummary.textContent = `${count}건`;
+            dayDiv.classList.add('has-data');
+        }
+
         return dayDiv;
     }
 
@@ -566,8 +603,49 @@
         } else {
             currentDate.setMonth(currentDate.getMonth() + offset);
         }
-        renderCalendar();
+        monthlyWorkData = {}; // 데이터 초기화
+        loadMonthlyWorklog(); // 새로운 월 데이터 로드
         selectDate(selectedDate);
+    }
+
+    // 월별 업무 데이터 로드
+    async function loadMonthlyWorklog() {
+        const pjwtStcode = document.getElementById('pjwtStcode').value;
+        if (!pjwtStcode) {
+            renderCalendar();
+            return;
+        }
+
+        const year = currentDate.getFullYear();
+        const month = currentDate.getMonth();
+        const firstDay = `${year}-${String(month + 1).padStart(2, '0')}-01`;
+        const lastDay = new Date(year, month + 1, 0);
+        const lastDayStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(lastDay.getDate()).padStart(2, '0')}`;
+
+        try {
+            const response = await fetch('/get-monthly-worklog', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    empCode: pjwtStcode,
+                    startDate: firstDay,
+                    endDate: lastDayStr
+                })
+            });
+
+            const result = await response.json();
+
+            if (response.ok && result.status === 'success') {
+                monthlyWorkData = result.data || {};
+            } else {
+                monthlyWorkData = {};
+            }
+        } catch (error) {
+            console.error('월간 데이터 조회 실패:', error);
+            monthlyWorkData = {};
+        }
+
+        renderCalendar();
     }
 
     // 업무일지 조회
@@ -793,8 +871,8 @@
                 messageDiv.textContent = '✅ ' + result.message;
                 messageDiv.className = 'message success';
 
-                // 저장 후 캘린더 업데이트 (업무일지 있는 날짜 표시)
-                renderCalendar();
+                // 저장 후 월별 데이터 다시 로드하여 캘린더 업데이트
+                await loadMonthlyWorklog();
             } else {
                 throw new Error(result.error || result.message || 'DB 저장에 실패했습니다.');
             }
@@ -848,7 +926,7 @@
 
                 // 삭제 후 데이터 새로고침
                 loadWorkLog();
-                renderCalendar();
+                await loadMonthlyWorklog();
             } else {
                 throw new Error(result.error || result.message || '삭제에 실패했습니다.');
             }
