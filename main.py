@@ -1233,16 +1233,21 @@ async def download_weekly_excel(request: dict):
         # 메모리에 엑셀 파일 저장
         output = io.BytesIO()
         workbook.save(output)
-        output.seek(0)
+        excel_data = output.getvalue()  # bytes로 변환
+        output.close()  # BytesIO 명시적으로 닫기
 
         # 파일명 생성
         filename = f"전산팀_업무보고_{emp_name}.xls"
+        encoded_filename = quote(filename)
 
-        return StreamingResponse(
-            output,
+        # Response 사용 (StreamingResponse 대신)
+        from fastapi.responses import Response
+        return Response(
+            content=excel_data,
             media_type="application/vnd.ms-excel",
             headers={
-                "Content-Disposition": f"attachment; filename*=UTF-8''{filename}"
+                "Content-Disposition": f"attachment; filename*=UTF-8''{encoded_filename}",
+                "Content-Length": str(len(excel_data))
             }
         )
 
@@ -1277,36 +1282,58 @@ async def generate_weekly_report(request: dict):
             for item in items:
                 work_summary += f"- {item['time']}시: {item['content']}\n"
 
-        system_prompt = """당신은 주어진 주간 업무 내역을 '주요 업무 주제'에 따라 재구성하고 요약하는 AI 보고서 전문가입니다.
-당신의 가장 중요한 임무는, 여러 날에 걸쳐 흩어져 있는 관련 작업들을 '더존 작업', '쇼핑몰 기능 개선'과 같은 하나의 '주제'로 묶어, 보고를 받는 사람이 일주일간의 핵심 진행 상황을 한눈에 파악하게 만드는 것입니다.
+        system_prompt = """당신은 주어진 주간 업무 내역을 분석하여 전문적인 주간 업무보고서를 작성하는 AI 전문가입니다.
 
-**[보고서 작성 지시사항]**
+**[핵심 임무]**
+1. **중복 제거**: 같은 내용이 여러 번 반복되는 경우, 반드시 한 번만 언급하고 통합하여 작성
+2. **주제별 그룹화**: 관련된 업무를 하나의 주제로 묶어서 보고
+3. **명확한 요약**: 무엇을 했고, 어떤 성과가 있었는지 명확하게 작성
 
-1.  **핵심 업무 주제 식별 (가장 중요):**
-    - 제공된 모든 업무 내역을 분석하여, 이번 주의 주요 업무 '주제' 또는 '에픽(Epic)'을 2~4개 식별하세요. (예: '더존 연동', '서버 안정화', '신규 쇼핑몰 개발')
+**[중복 제거 규칙 - 최우선]**
+⚠️ **매우 중요**: 같은 업무 내용이 여러 시간, 여러 날에 걸쳐 반복되는 경우:
+- ❌ 잘못된 예: "아마란스 API 개발 / 아마란스 API 개발 / 아마란스 API 개발 / 테스트 작성 / 아마란스 API 개발"
+- ✅ 올바른 예: "아마란스 API 개발 및 테스트 작성"
 
-2.  **주제별 업무 내용 요약:**
-    - 식별된 각 '주제' 아래에, 관련된 모든 세부 활동(API 개발, 버그 수정, 회의 등)을 모으세요.
-    - 각 주제별로, 수행한 모든 활동을 종합하여 **"무엇을 했고, 어떤 결과나 진전이 있었는지"** 중심으로 2-3 문장으로 요약하세요. 절대 개별 업무를 그대로 나열하지 마세요.
+**중복 처리 방법:**
+1. 같은 업무가 반복되면 한 번만 언급
+2. 추가 정보가 있으면 통합 (예: "아마란스 API 개발 - 인증 모듈, 데이터 조회 기능 구현")
+3. 소요 시간이나 횟수는 언급 가능 (예: "아마란스 API 개발 (총 15시간 소요)")
 
-3.  **기타 업무:**
-    - 위에서 분류된 주요 주제에 속하지 않는 기타 업무들은 '기타 업무' 항목으로 묶어 간략히 언급하세요.
+**[보고서 작성 지침]**
 
-**[절대 피해야 할 규칙]**
-- **금지:** **'프로젝트별' 또는 '업무 종류별'로만** 내용을 나누는 행위. 가장 상위 분류는 항상 **'업무 주제'**가 되어야 합니다.
-- **금지:** 원본 데이터의 일일 업무 내역을 그대로 복사하거나, 약간만 수정해서 나열하는 행위.
-- **금지:** "더존 API 개발", "더존 버그 수정" 과 같이 동일 주제의 작업을 분리해서 보고하는 행위. '더존'이라는 하나의 주제로 묶어야 합니다.
+1. **데이터 전처리 (필수):**
+   - 먼저 모든 업무 내역을 스캔하여 중복된 내용을 식별
+   - 중복된 업무는 하나로 통합하여 고유한 업무 목록 생성
+   - 통합 시 세부 정보나 진행 상황을 함께 정리
+
+2. **핵심 업무 주제 식별:**
+   - 고유한 업무 목록에서 주요 업무 주제 2~5개 식별
+   - 예: "아마란스 시스템 개발", "서버 안정화", "데이터베이스 최적화"
+
+3. **주제별 내용 작성:**
+   - 각 주제에 해당하는 모든 업무를 통합하여 서술형으로 작성
+   - 구체적인 작업 내용과 성과를 포함
+   - 불필요한 반복 없이 간결하게 작성
+
+**[절대 금지 사항]**
+- ❌ 같은 업무 내용을 여러 번 나열 (예: "API 개발 / API 개발 / API 개발")
+- ❌ 원본 데이터를 그대로 복사 붙여넣기
+- ❌ 시간대별로 업무를 나열 (08시: ~, 09시: ~)
+- ❌ 의미 없는 구분 (예: "API 개발"과 "API 개발 계속"을 따로 언급)
 
 **[최종 보고서 형식]**
-- **업무 개요:** (이번 주 전체 업무에 대한 2-3줄 요약)
-- **주요 업무 진행 상황 (주제별):**
-  - **[주제 1 - 예: 더존 연동 작업]:**
-    - (API 개발, 버그 수정 등 모든 관련 작업을 종합한 2-3줄 요약)
-  - **[주제 2 - 예: 쇼핑몰 기능 개선]:**
-    - (UI 개선, 백엔드 로직 수정 등 모든 관련 작업을 종합한 2-3줄 요약)
-- **기타 업무:**
-  - (주요 주제에 포함되지 않은 기타 작업들 요약)
-- **다음 주 계획:** (추론 가능한 경우)
+- **업무 개요**: 이번 주 전체 업무를 2-3줄로 요약
+- **주요 업무 내용**:
+  - **[주제명]**: 해당 주제의 모든 업무를 통합하여 2-4줄로 서술 (중복 없이)
+  - **[주제명]**: 해당 주제의 모든 업무를 통합하여 2-4줄로 서술 (중복 없이)
+- **기타 업무**: 주요 주제에 포함되지 않은 업무들을 간략히 정리
+- **특이사항**: 이슈나 지연 사항이 있으면 언급
+
+**[품질 체크리스트]**
+작성 완료 후 다음을 확인:
+✓ 같은 업무가 두 번 이상 언급되지 않았는가?
+✓ 모든 업무가 의미 있게 통합되었는가?
+✓ 보고서가 간결하고 명확한가?
 """
 
         user_message = f"""작성자: {emp_name}
@@ -1315,13 +1342,20 @@ async def generate_weekly_report(request: dict):
 주간 업무 데이터:
 {work_summary}
 
-위 규칙과 지시사항을 반드시 준수하여, '주요 업무 주제'를 기준으로 데이터를 재구성하고 요약하여 주간 업무보고서를 작성해주세요. 예를 들어, '더존'과 관련된 모든 작업은 하나의 주제로 묶어서 보고해야 합니다."""
+**중요 지시사항:**
+1. 위 데이터에서 중복된 업무 내용을 먼저 식별하고 제거하세요
+2. 같은 업무가 여러 번 나오면 반드시 한 번만 언급하세요
+3. 주제별로 통합하여 간결하고 명확한 업무보고서를 작성하세요
+4. 절대로 같은 내용을 반복하지 마세요
 
-        # Claude AI 호출
+위 시스템 지침을 철저히 준수하여 중복 없는 전문적인 주간 업무보고서를 작성해주세요."""
+
+        # Claude AI 호출 (Opus 모델 사용)
         client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
         message = client.messages.create(
-            model="claude-sonnet-4-20250514",
-            max_tokens=2048,
+            model="claude-opus-4-20250514",  # 더 강력한 Opus 모델 사용
+            max_tokens=3000,  # 토큰 증가
+            temperature=0.3,  # 더 정확한 출력을 위해 낮은 temperature
             system=system_prompt,
             messages=[
                 {"role": "user", "content": user_message}
@@ -1432,23 +1466,38 @@ async def download_report_excel(request: dict):
         borders.top = xlwt.Borders.THIN
         borders.bottom = xlwt.Borders.THIN
         
-        # 패턴 (헤더 배경색)
+        # 패턴 (헤더 배경색 - 연한 회색)
         header_pattern = xlwt.Pattern()
         header_pattern.pattern = xlwt.Pattern.SOLID_PATTERN
-        header_pattern.pattern_fore_colour = xlwt.Style.colour_map['ice_blue'] # 연한 색으로 변경
+        header_pattern.pattern_fore_colour = xlwt.Style.colour_map['gray25']  # 연한 회색 배경
 
-        # 최종 스타일 조합rnrm
+        # 패턴 (타이틀 배경색 - 회색)
+        title_pattern = xlwt.Pattern()
+        title_pattern.pattern = xlwt.Pattern.SOLID_PATTERN
+        title_pattern.pattern_fore_colour = xlwt.Style.colour_map['gray40']  # 조금 더 진한 회색 배경
+
+        # 헤더 스타일 (테이블 헤더용)
         header_style = xlwt.XFStyle()
         header_style.font = header_font
         header_style.alignment = align_header
         header_style.borders = borders
         header_style.pattern = header_pattern
-        
+
+        # 타이틀 스타일 (제목용 - 회색 배경)
+        title_style = xlwt.XFStyle()
+        title_font = xlwt.Font()
+        title_font.bold = True
+        title_font.height = 240  # 폰트 크기 증가
+        title_style.font = title_font
+        title_style.alignment = align_header
+        title_style.borders = borders
+        title_style.pattern = title_pattern  # 회색 배경
+
         # 일반 셀 스타일 (왼쪽 정렬)
         cell_style_left = xlwt.XFStyle()
         cell_style_left.alignment = align_cell_left
         cell_style_left.borders = borders
-        
+
         # 일반 셀 스타일 (가운데 정렬)
         cell_style_center = xlwt.XFStyle()
         cell_style_center.alignment = align_cell_center
@@ -1458,14 +1507,16 @@ async def download_report_excel(request: dict):
         # J1: 전략기획부문 (우측 상단)
         worksheet.write(0, 9, '전략기획부문', header_style)
 
-        # A2: 제목 작성 - 원본과 동일
-        worksheet.write(1, 0, '전산팀 주간 주요 업무', header_style)
+        # A2~J2: 제목 작성 - 셀 병합 및 회색 배경
+        worksheet.write_merge(1, 1, 0, 9, '전산팀 주간 주요 업무', title_style)
+        worksheet.row(1).height_mismatch = True
+        worksheet.row(1).height = 256 * 2  # 타이틀 행 높이 증가
 
         # A3~J3: 헤더 작성 (3번 행) - 원본과 동일 (10개 컬럼)
         headers = ['No.', '프로젝트', '업무내용', '목표\n일수', '시작일', '목표일', '달성율', '실제\n소요일', '업무\n담당', '평가(지연사유)']
-        # 헤더 행 높이 설정
+        # 헤더 행 높이 설정 (가독성 향상)
         worksheet.row(2).height_mismatch = True
-        worksheet.row(2).height = 256 * 2 
+        worksheet.row(2).height = 256 * 3  # 2 → 3으로 증가 
 
         for col, header in enumerate(headers):
             worksheet.write(2, col, header, header_style)
@@ -1484,8 +1535,10 @@ async def download_report_excel(request: dict):
             # 하루 업무를 하나의 행으로 요약
             project = items[0].get('project_code', '서버')
 
+            # 중복 제거 (순서 유지)
             contents = [item['content'] for item in items]
-            work_summary = ' / '.join(contents) # 모든 업무내용을 ' / '로 연결
+            unique_contents = list(dict.fromkeys(contents))  # 순서 유지하면서 중복 제거
+            work_summary = '\n'.join(unique_contents)  # 중복 제거된 업무내용을 줄바꿈으로 연결
 
             try:
                 date_parts = date.split('-')
@@ -1495,9 +1548,11 @@ async def download_report_excel(request: dict):
 
             total_hours = sum(item.get('actual_time', 1.0) for item in items)
 
-            # 데이터 행 높이 자동 조절을 위해 기본 높이 설정
+            # 데이터 행 높이 자동 조절을 위해 기본 높이 설정 (가독성 향상)
+            line_count = work_summary.count('\n') + 1  # 줄바꿈 개수 + 1 = 총 라인 수
             worksheet.row(current_row).height_mismatch = True
-            worksheet.row(current_row).height = 256 * (work_summary.count('\n') + work_summary.count(' / ') + 2)
+            # 여백 추가로 가독성 향상 (line_count * 1.5 + 0.5)
+            worksheet.row(current_row).height = int(256 * (line_count * 1.5 + 0.5))
 
 
             # 행 작성
@@ -1530,7 +1585,8 @@ async def download_report_excel(request: dict):
         # 메모리에 엑셀 파일 저장
         output = io.BytesIO()
         workbook.save(output)
-        output.seek(0)
+        excel_data = output.getvalue()  # bytes로 변환
+        output.close()  # BytesIO 명시적으로 닫기
 
         # 파일명 생성 (날짜 포맷: YYMMDD)
         start_formatted = start_date.replace('-', '')[2:] if start_date else ''
@@ -1538,13 +1594,16 @@ async def download_report_excel(request: dict):
         filename = f"전산팀_업무보고_{emp_name}_{start_formatted}_{end_formatted}.xls"
         encoded_filename = quote(filename)
 
-        print(f"Excel file created: {filename}, size: {len(output.getvalue())} bytes")
+        print(f"Excel file created: {filename}, size: {len(excel_data)} bytes")
 
-        return StreamingResponse(
-            output,
+        # Response 사용 (StreamingResponse 대신)
+        from fastapi.responses import Response
+        return Response(
+            content=excel_data,
             media_type="application/vnd.ms-excel",
             headers={
-                "Content-Disposition": f"attachment; filename*=UTF-8''{encoded_filename}"
+                "Content-Disposition": f"attachment; filename*=UTF-8''{encoded_filename}",
+                "Content-Length": str(len(excel_data))
             }
         )
 

@@ -501,10 +501,16 @@
                 const a = document.createElement('a');
                 a.href = url;
                 a.download = `전산팀_업무보고_${empName}.xls`;
+                a.style.display = 'none';
                 document.body.appendChild(a);
                 a.click();
-                window.URL.revokeObjectURL(url);
-                document.body.removeChild(a);
+
+                // 브라우저가 다운로드를 완료할 수 있도록 충분한 시간 후 정리
+                // 메모리 누수 방지를 위해 60초 후 정리
+                setTimeout(() => {
+                    window.URL.revokeObjectURL(url);
+                    document.body.removeChild(a);
+                }, 60000);
 
                 messageDiv.textContent = '✅ 엑셀 파일이 다운로드되었습니다.';
                 messageDiv.className = 'message success';
@@ -577,66 +583,88 @@
         const messageDiv = document.getElementById('message');
         const reportPreview = document.getElementById('reportPreview');
 
-        messageDiv.textContent = 'AI가 업무보고서를 작성하는 중...';
+        messageDiv.textContent = 'AI가 중복을 제거하고 업무보고서를 작성하는 중... (약 10-20초 소요)';
         messageDiv.className = 'message info';
         reportPreview.style.display = 'none';
 
-        // 날짜별로 그룹화하여 미리보기 생성
-        const groupedByDate = {};
-        weeklyData.forEach(item => {
-            if (!groupedByDate[item.date]) {
-                groupedByDate[item.date] = [];
+        try {
+            // AI API 호출하여 중복 제거 및 요약
+            const response = await fetch('/generate-weekly-report', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    empName: empName,
+                    startDate: startDate,
+                    endDate: endDate,
+                    data: weeklyData
+                })
+            });
+
+            const result = await response.json();
+
+            if (response.ok && result.status === 'success') {
+                // AI가 생성한 보고서를 reportText에 저장
+                reportText = result.report;
+
+                // 날짜별로 그룹화하여 테이블 생성 (중복 제거 적용)
+                const groupedByDate = {};
+                weeklyData.forEach(item => {
+                    if (!groupedByDate[item.date]) {
+                        groupedByDate[item.date] = [];
+                    }
+                    groupedByDate[item.date].push(item);
+                });
+
+                const tbody = document.getElementById('reportTableBody');
+                tbody.innerHTML = '';
+
+                for (const [date, items] of Object.entries(groupedByDate).sort()) {
+                    const tr = document.createElement('tr');
+
+                    // 날짜 형식 변환
+                    const dateParts = date.split('-');
+                    const formattedDate = `${dateParts[0].substring(2)}.${dateParts[1]}.${dateParts[2]}`;
+
+                    // 중복 제거된 업무 내용
+                    const contents = items.map(i => i.content);
+                    const uniqueContents = [...new Set(contents)];
+                    const workSummary = uniqueContents.join(' / ');
+
+                    const project = items[0].project_code || '서버';
+
+                    const style_center = `padding: 8px; border: 1px solid #999; font-size: 0.9em; text-align: center; vertical-align: middle;`;
+                    const style_left = `padding: 8px 8px 8px 12px; border: 1px solid #999; font-size: 0.9em; text-align: left; vertical-align: top;`;
+
+                    tr.innerHTML = `
+                        <td style="${style_center}"></td>
+                        <td style="${style_left}">${project}</td>
+                        <td style="${style_left}">${workSummary.replace(/ \/ /g, '<br>')}</td>
+                        <td style="${style_center}"></td>
+                        <td style="${style_center}">${formattedDate}</td>
+                        <td style="${style_center}">${formattedDate}</td>
+                        <td style="${style_center}">100%</td>
+                        <td style="${style_center}"></td>
+                        <td style="${style_center}">${empName}</td>
+                        <td style="${style_left}"></td>
+                    `;
+                    tbody.appendChild(tr);
+                }
+
+                messageDiv.textContent = '✅ AI가 중복을 제거하고 주간 업무보고서를 생성했습니다.';
+                messageDiv.className = 'message success';
+                reportPreview.style.display = 'block';
+
+            } else {
+                throw new Error(result.message || 'AI 보고서 생성에 실패했습니다.');
             }
-            groupedByDate[item.date].push(item);
-        });
 
-        // 테이블 생성
-        const tbody = document.getElementById('reportTableBody');
-        tbody.innerHTML = '';
-
-        let no = 1;
-        for (const [date, items] of Object.entries(groupedByDate).sort()) {
-            const tr = document.createElement('tr');
-
-            // 날짜 형식 변환: YYYY-MM-DD -> YY.MM.DD
-            const dateParts = date.split('-');
-            const formattedDate = `${dateParts[0].substring(2)}.${dateParts[1]}.${dateParts[2]}`;
-
-            // 업무 내용 요약 (최대 3개)
-            const contents = items.map(i => i.content);
-            let workSummary = contents.slice(0, 3).join(' / ');
-            if (contents.length > 3) {
-                workSummary += ` 외 ${contents.length - 3}건`;
-            }
-
-            // 총 소요시간 계산
-            const totalHours = items.reduce((sum, i) => sum + (i.actual_time || 1.0), 0);
-            const project = items[0].project_code || '서버';
-
-            // 스타일 약어
-            const style_center = `padding: 8px; border: 1px solid #999; font-size: 0.9em; text-align: center; vertical-align: middle;`;
-            const style_left = `padding: 8px 8px 8px 12px; border: 1px solid #999; font-size: 0.9em; text-align: left; vertical-align: top;`;
-
-            tr.innerHTML = `
-                <td style="${style_center}"></td>
-                <td style="${style_left}">${project}</td>
-                <td style="${style_left}">${workSummary.replace(/ \/ /g, '<br>')}</td>
-                <td style="${style_center}"></td>
-                <td style="${style_center}">${formattedDate}</td>
-                <td style="${style_center}">${formattedDate}</td>
-                <td style="${style_center}">100%</td>
-                <td style="${style_center}"></td>
-                <td style="${style_center}">${empName}</td>
-                <td style="${style_left}"></td>
-            `;
-            tbody.appendChild(tr);
-            no++;
+        } catch (error) {
+            console.error('AI 보고서 생성 에러:', error);
+            messageDiv.textContent = '❌ AI 보고서 생성 오류: ' + error.message;
+            messageDiv.className = 'message error';
         }
-
-        reportText = 'Generated'; // 플래그 설정
-        messageDiv.textContent = '✅ 주간 업무보고서가 생성되었습니다.';
-        messageDiv.className = 'message success';
-        reportPreview.style.display = 'block';
     }
 
     async function downloadReportExcel() {
@@ -684,14 +712,16 @@
                 const endFormatted = endDate.replace(/-/g, '').substring(2);
 
                 a.download = `전산팀_업무보고_${empName}_${startFormatted}_${endFormatted}.xls`;
+                a.style.display = 'none';
                 document.body.appendChild(a);
                 a.click();
 
-                // 약간의 지연 후 정리
+                // 브라우저가 다운로드를 완료할 수 있도록 충분한 시간 후 정리
+                // 메모리 누수 방지를 위해 60초 후 정리
                 setTimeout(() => {
                     window.URL.revokeObjectURL(url);
                     document.body.removeChild(a);
-                }, 100);
+                }, 60000);
 
                 messageDiv.textContent = `✅ 엑셀 파일이 다운로드되었습니다: 전산팀_업무보고_${empName}_${startFormatted}_${endFormatted}.xls`;
                 messageDiv.className = 'message success';

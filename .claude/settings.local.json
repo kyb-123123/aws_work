@@ -68,7 +68,10 @@
       "Bash(rm:*)",
       "Bash(docker logout:*)",
       "Bash(docker info:*)",
-      "Bash(Select-Object -First 5)"
+      "Bash(Select-Object -First 5)",
+      "Bash(py test_excel_download.py)",
+      "Bash(python3:*)",
+      "Bash(C:UserskkkAppDataLocalPythonbinpython.exe test_excel_download.py)"
     ],
     "deny": [],
     "ask": []
