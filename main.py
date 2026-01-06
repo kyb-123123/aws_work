@@ -1,8 +1,19 @@
 import os
+import sys
+
 try:
     import cx_Oracle  # Docker 환경에서는 cx_Oracle 사용
+    print("Using cx_Oracle", file=sys.stderr)
 except ImportError:
-    import oracledb as cx_Oracle  # Windows 환경에서는 oracledb 사용
+    import oracledb
+    print("Using oracledb - initializing thick mode...", file=sys.stderr)
+    # Thick mode로 초기화 (Oracle 11g 지원)
+    try:
+        oracledb.init_oracle_client(lib_dir=r"C:\instanceClient_11_2")
+        print("Oracle Client thick mode initialized successfully!", file=sys.stderr)
+    except Exception as e:
+        print(f"Warning: Could not initialize thick mode: {e}", file=sys.stderr)
+    cx_Oracle = oracledb  # Windows 환경에서는 oracledb 사용
 import mysql.connector
 import anthropic
 import json
@@ -22,14 +33,6 @@ import time
 
 # .env 파일 로드
 load_dotenv()
-
-# --- Initialize Oracle Client ---
-# Docker 환경에서는 cx_Oracle을 사용하므로 oracledb 초기화 불필요
-# try:
-#     oracledb.init_oracle_client(lib_dir=r"C:\instantclient_11_2")
-# except oracledb.Error as e:
-#     print("Error initializing Oracle Instant Client. The application will not be able to connect to Oracle.", e)
-#     pass
 
 # --- Configuration ---
 # Load active environment and then load the correct prefixed variables

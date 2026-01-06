@@ -1,0 +1,13 @@
+{
+  "name": "aws-work",
+  "version": "1.0.0",
+  "description": "FastAPI Oracle/MySQL Application",
+  "scripts": {
+    "dev": "python -m uvicorn main:app --host 0.0.0.0 --port 8000",
+    "start": "python -m uvicorn main:app --host 0.0.0.0 --port 8000",
+    "install-deps": "python -m pip install -r requirements.txt"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}
