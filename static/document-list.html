@@ -94,7 +94,7 @@
 
         .search-row {
             display: grid;
-            grid-template-columns: 200px 1fr 200px 200px 100px;
+            grid-template-columns: 200px 200px 100px;
             gap: 15px;
             margin-bottom: 15px;
         }
@@ -238,18 +238,6 @@
         <div class="search-box">
             <div class="search-row">
                 <div class="form-group">
-                    <label>검색 구분</label>
-                    <select id="searKey">
-                        <option value="TITLE">제목</option>
-                        <option value="CONTENTS">내용</option>
-                        <option value="APPV_DOC_CODE">문서번호</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label>검색어</label>
-                    <input type="text" id="searKeyword" placeholder="검색어를 입력하세요">
-                </div>
-                <div class="form-group">
                     <label>시작일</label>
                     <input type="date" id="searSdate">
                 </div>
@@ -299,14 +287,14 @@
     <script>
         let dataTable;
 
-        // 날짜 초기화 (최근 1개월)
+        // 날짜 초기화 (최근 3개월)
         $(document).ready(function() {
             const today = new Date();
-            const oneMonthAgo = new Date(today);
-            oneMonthAgo.setMonth(today.getMonth() - 1);
+            const threeMonthsAgo = new Date(today);
+            threeMonthsAgo.setMonth(today.getMonth() - 3);
 
             $('#searEdate').val(today.toISOString().split('T')[0]);
-            $('#searSdate').val(oneMonthAgo.toISOString().split('T')[0]);
+            $('#searSdate').val(threeMonthsAgo.toISOString().split('T')[0]);
 
             // DataTable 초기화
             initDataTable();
@@ -371,8 +359,6 @@
 
         function searchDocuments() {
             const params = {
-                searKey: $('#searKey').val(),
-                searKeyword: $('#searKeyword').val(),
                 searSdate: $('#searSdate').val(),
                 searEdate: $('#searEdate').val(),
                 searEmpCode: '20210705'
@@ -404,13 +390,6 @@
         function openDetail(docCode) {
             window.location.href = `/document-input?id=${docCode}`;
         }
-
-        // 엔터키로 검색
-        $('#searKeyword').keypress(function(e) {
-            if(e.which == 13) {
-                searchDocuments();
-            }
-        });
     </script>
     <script src="/static/env-indicator.js"></script>
 </body>

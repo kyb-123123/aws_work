@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>문서관리 - 작성/수정</title>
 
+    <!-- TinyMCE Editor -->
+    <script src="https://cdn.tiny.cloud/1/ab5fsppxt5ldpovcognmbl10yunwf3ttj0zqgtg7wzc3ri74/tinymce/6/tinymce.min.js" referrerpolicy="origin"></script>
 
     <style>
         body {
@@ -61,7 +63,7 @@
         .main-wrapper {
             margin-top: 60px;
             padding: 20px;
-            max-width: 1200px;
+            max-width: 1600px;
             margin-left: auto;
             margin-right: auto;
         }
@@ -211,9 +213,10 @@
                         <label>문서분류 <span style="color:red;">*</span></label>
                         <select id="docClass" name="docClass" required>
                             <option value="">-- 선택하세요 --</option>
-                            <option value="A101">일반문서</option>
-                            <option value="A116">소모품품의</option>
-                            <option value="H001">휴가신청</option>
+                            <option value="H001">휴가 신청서</option>
+                            <option value="A109">품의서(근무 외시간)</option>
+                            <option value="W001">워크스페이스</option>
+                            <option value="G001">구글 클라우드</option>
                         </select>
                     </div>
                     <div class="form-group">
@@ -314,10 +317,95 @@
     <script>
         let approvers = []; // 사원 목록 (나중에 API에서 가져올 예정)
 
+        // 문서 템플릿
+        const templates = {
+            'H001': `<h3>휴가 신청서</h3>
+<table style="width: 100%; border-collapse: collapse; border: 1px solid #333;">
+    <tr>
+        <td style="width: 20%; padding: 8px; border: 1px solid #333; background-color: #f0f0f0;"><strong>신청자</strong></td>
+        <td style="width: 30%; padding: 8px; border: 1px solid #333;"></td>
+        <td style="width: 20%; padding: 8px; border: 1px solid #333; background-color: #f0f0f0;"><strong>부서</strong></td>
+        <td style="width: 30%; padding: 8px; border: 1px solid #333;"></td>
+    </tr>
+    <tr>
+        <td style="padding: 8px; border: 1px solid #333; background-color: #f0f0f0;"><strong>휴가 종류</strong></td>
+        <td colspan="3" style="padding: 8px; border: 1px solid #333;"></td>
+    </tr>
+    <tr>
+        <td style="padding: 8px; border: 1px solid #333; background-color: #f0f0f0;"><strong>기간</strong></td>
+        <td colspan="3" style="padding: 8px; border: 1px solid #333;"></td>
+    </tr>
+    <tr>
+        <td style="padding: 8px; border: 1px solid #333; background-color: #f0f0f0;"><strong>사유</strong></td>
+        <td colspan="3" style="padding: 100px 8px; border: 1px solid #333;"></td>
+    </tr>
+</table>`,
+            'A109': `<h3>품의서 (근무 외 시간)</h3>
+<table style="width: 100%; border-collapse: collapse; border: 1px solid #333;">
+    <tr>
+        <td style="width: 20%; padding: 8px; border: 1px solid #333; background-color: #f0f0f0;"><strong>작성자</strong></td>
+        <td style="padding: 8px; border: 1px solid #333;"></td>
+    </tr>
+    <tr>
+        <td style="padding: 8px; border: 1px solid #333; background-color: #f0f0f0;"><strong>작업일시</strong></td>
+        <td style="padding: 8px; border: 1px solid #333;"></td>
+    </tr>
+    <tr>
+        <td style="padding: 8px; border: 1px solid #333; background-color: #f0f0f0;"><strong>작업내용</strong></td>
+        <td style="padding: 100px 8px; border: 1px solid #333;"></td>
+    </tr>
+</table>`,
+            'W001': `<h3>워크스페이스 요청서</h3>
+<table style="width: 100%; border-collapse: collapse; border: 1px solid #333;">
+    <tr>
+        <td style="width: 20%; padding: 8px; border: 1px solid #333; background-color: #f0f0f0;"><strong>신청자</strong></td>
+        <td style="padding: 8px; border: 1px solid #333;"></td>
+    </tr>
+    <tr>
+        <td style="padding: 8px; border: 1px solid #333; background-color: #f0f0f0;"><strong>요청 내용</strong></td>
+        <td style="padding: 100px 8px; border: 1px solid #333;"></td>
+    </tr>
+</table>`,
+            'G001': `<h3>구글 클라우드 요청서</h3>
+<table style="width: 100%; border-collapse: collapse; border: 1px solid #333;">
+    <tr>
+        <td style="width: 20%; padding: 8px; border: 1px solid #333; background-color: #f0f0f0;"><strong>신청자</strong></td>
+        <td style="padding: 8px; border: 1px solid #333;"></td>
+    </tr>
+    <tr>
+        <td style="padding: 8px; border: 1px solid #333; background-color: #f0f0f0;"><strong>서비스 종류</strong></td>
+        <td style="padding: 8px; border: 1px solid #333;"></td>
+    </tr>
+    <tr>
+        <td style="padding: 8px; border: 1px solid #333; background-color: #f0f0f0;"><strong>요청 사유</strong></td>
+        <td style="padding: 100px 8px; border: 1px solid #333;"></td>
+    </tr>
+</table>`
+        };
+
         // 페이지 로드 시
         $(document).ready(function() {
             const urlParams = new URLSearchParams(window.location.search);
             const docId = urlParams.get('id');
+
+            // TinyMCE 초기화
+            tinymce.init({
+                selector: '#p_CONTENTS',
+                height: 600,
+                menubar: true,
+                plugins: 'advlist autolink lists link image charmap preview anchor searchreplace visualblocks code fullscreen insertdatetime media table code help wordcount',
+                toolbar: 'undo redo | blocks | bold italic forecolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | table | removeformat | help',
+                content_style: 'body { font-family:Helvetica,Arial,sans-serif; font-size:14px }',
+                language: 'ko_KR'
+            });
+
+            // 문서분류 변경 시 템플릿 로드
+            $('#docClass').on('change', function() {
+                const templateCode = $(this).val();
+                if (templates[templateCode] && tinymce.activeEditor) {
+                    tinymce.activeEditor.setContent(templates[templateCode]);
+                }
+            });
 
             // 사원 목록 로드 (임시)
             approvers = [
@@ -347,7 +435,9 @@
                         $('#docCode').val(data.APPV_DOC_CODE);
                         $('#docClass').val(data.DOC_CLASS_CODE);
                         $('#p_TITLE').val(data.TITLE);
-                        $('#p_CONTENTS').val(data.CONTENTS || '');
+                        if(tinymce.activeEditor) {
+                            tinymce.activeEditor.setContent(data.CONTENTS || '');
+                        }
                         $('#p_F1BRIF').val(data.FILE1_BRIF || '');
                         $('#p_F2BRIF').val(data.FILE2_BRIF || '');
                         $('#p_F3BRIF').val(data.FILE3_BRIF || '');

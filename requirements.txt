@@ -5,7 +5,7 @@ sqlalchemy==2.0.23
 fastapi
 uvicorn[standard]
 oracledb
-mysql-connector-python
+pymysql
 python-multipart
 jinja2
 anthropic

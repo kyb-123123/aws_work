@@ -14,7 +14,8 @@ except ImportError:
     except Exception as e:
         print(f"Warning: Could not initialize thick mode: {e}", file=sys.stderr)
     cx_Oracle = oracledb  # Windows 환경에서는 oracledb 사용
-import mysql.connector
+import pymysql as mysql_connector
+from pymysql.cursors import DictCursor
 import anthropic
 import json
 from fastapi import FastAPI, Request, HTTPException
@@ -48,6 +49,7 @@ else: # DEV
     ORACLE_DSN = os.getenv("DEV_ORACLE_DSN")
 
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY")
+TINYMCE_API_KEY = os.getenv("TINYMCE_API_KEY", "no-api-key")
 
 # MySQL settings are not prefixed as they are not in use
 MYSQL_USER = os.getenv("MYSQL_USER")
@@ -890,11 +892,11 @@ async def get_worklog(request: dict):
 async def get_mysql_tables():
     """MySQL posbankintra 테이블 확인"""
     try:
-        conn = mysql.connector.connect(
-            host='host.docker.internal',
-            user='root',
-            password='pos123123',
-            database='posbankintra2'
+        conn = mysql_connector.connect(
+            host=MYSQL_HOST,
+            user=MYSQL_USER,
+            password=MYSQL_PASSWORD,
+            database=MYSQL_DATABASE
         )
         cursor = conn.cursor()
 
@@ -1677,13 +1679,13 @@ async def get_documents(request: dict):
     sear_emp_code = request.get("searEmpCode", "")
 
     try:
-        conn = mysql.connector.connect(
-            host='host.docker.internal',
-            user='root',
-            password='pos123123',
-            database='posbankintra2'
+        conn = mysql_connector.connect(
+            host=MYSQL_HOST,
+            user=MYSQL_USER,
+            password=MYSQL_PASSWORD,
+            database=MYSQL_DATABASE
         )
-        cursor = conn.cursor(dictionary=True)
+        cursor = conn.cursor(DictCursor)
 
         # WHERE 조건 구성
         where_clause = "WHERE 1=1"
@@ -1709,7 +1711,7 @@ async def get_documents(request: dict):
                 A.TITLE,
                 A.DOC_CLASS_CODE,
                 D.DOC_CLASS_NM,
-                DATE_FORMAT(A.MK_DT, '%Y-%m-%d %H:%i') AS MK_DT2,
+                DATE_FORMAT(A.MK_DT, '%%Y-%%m-%%d %%H:%%i') AS MK_DT2,
                 A.PRS_NM,
                 A.T_STAT,
                 CASE A.T_STAT
@@ -1726,7 +1728,10 @@ async def get_documents(request: dict):
         """
         query = base_query + where_clause + " ORDER BY A.MK_DT DESC LIMIT 1000"
 
-        cursor.execute(query, params)
+        if params:
+            cursor.execute(query, tuple(params))
+        else:
+            cursor.execute(query)
         result = cursor.fetchall()
 
         cursor.close()
@@ -1740,7 +1745,7 @@ async def get_documents(request: dict):
             }
         )
 
-    except mysql.connector.Error as e:
+    except mysql_connector.Error as e:
         return JSONResponse(
             status_code=500,
             content={
@@ -1753,13 +1758,13 @@ async def get_documents(request: dict):
 async def get_document(doc_code: str):
     """문서 상세 조회 - MySQL"""
     try:
-        conn = mysql.connector.connect(
-            host='host.docker.internal',
-            user='root',
-            password='pos123123',
-            database='posbankintra2'
+        conn = mysql_connector.connect(
+            host=MYSQL_HOST,
+            user=MYSQL_USER,
+            password=MYSQL_PASSWORD,
+            database=MYSQL_DATABASE
         )
-        cursor = conn.cursor(dictionary=True)
+        cursor = conn.cursor(DictCursor)
 
         query = """
             SELECT
@@ -1767,7 +1772,7 @@ async def get_document(doc_code: str):
                 A.FILE1_BRIF, A.FILE2_BRIF,
                 A.ETC1, A.ETC2, A.ETC3, A.ETC4,
                 A.PRS_NUM, A.PRS_NM,
-                DATE_FORMAT(A.MK_DT, '%Y-%m-%d %H:%i') AS MK_DT2
+                DATE_FORMAT(A.MK_DT, '%%Y-%%m-%%d %%H:%%i') AS MK_DT2
             FROM appv_doc A
             WHERE A.APPV_DOC_CODE = %s
         """
@@ -1791,7 +1796,7 @@ async def get_document(doc_code: str):
             }
         )
 
-    except mysql.connector.Error as e:
+    except mysql_connector.Error as e:
         return JSONResponse(
             status_code=500,
             content={"status": "error", "message": f"Database error: {str(e)}"}
@@ -1813,11 +1818,11 @@ async def save_document(request: Request):
         file1_desc = form.get('file1Desc', '')
         file2_desc = form.get('file2Desc', '')
 
-        conn = mysql.connector.connect(
-            host='host.docker.internal',
-            user='root',
-            password='pos123123',
-            database='posbankintra2'
+        conn = mysql_connector.connect(
+            host=MYSQL_HOST,
+            user=MYSQL_USER,
+            password=MYSQL_PASSWORD,
+            database=MYSQL_DATABASE
         )
         cursor = conn.cursor()
 
@@ -1875,7 +1880,7 @@ async def save_document(request: Request):
             }
         )
 
-    except mysql.connector.Error as e:
+    except mysql_connector.Error as e:
         return JSONResponse(
             status_code=500,
             content={"status": "error", "message": f"Database error: {str(e)}"}
@@ -1885,11 +1890,11 @@ async def save_document(request: Request):
 async def delete_document(doc_code: str):
     """문서 삭제 - MySQL"""
     try:
-        conn = mysql.connector.connect(
-            host='host.docker.internal',
-            user='root',
-            password='pos123123',
-            database='posbankintra2'
+        conn = mysql_connector.connect(
+            host=MYSQL_HOST,
+            user=MYSQL_USER,
+            password=MYSQL_PASSWORD,
+            database=MYSQL_DATABASE
         )
         cursor = conn.cursor()
 
@@ -1907,7 +1912,7 @@ async def delete_document(doc_code: str):
             }
         )
 
-    except mysql.connector.Error as e:
+    except mysql_connector.Error as e:
         return JSONResponse(
             status_code=500,
             content={"status": "error", "message": f"Database error: {str(e)}"}
@@ -1920,11 +1925,11 @@ async def toggle_document_keep(request: dict):
     action = request.get("action")  # INSERT or DELETE
 
     try:
-        conn = mysql.connector.connect(
-            host='host.docker.internal',
-            user='root',
-            password='pos123123',
-            database='posbankintra2'
+        conn = mysql_connector.connect(
+            host=MYSQL_HOST,
+            user=MYSQL_USER,
+            password=MYSQL_PASSWORD,
+            database=MYSQL_DATABASE
         )
         cursor = conn.cursor()
 
@@ -1949,7 +1954,7 @@ async def toggle_document_keep(request: dict):
             }
         )
 
-    except mysql.connector.Error as e:
+    except mysql_connector.Error as e:
         return JSONResponse(
             status_code=500,
             content={"status": "error", "message": f"Database error: {str(e)}"}
