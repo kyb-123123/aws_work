@@ -14,48 +14,6 @@
             min-height: 100vh;
         }
 
-        /* 상단 고정 메뉴바 */
-        .navbar {
-            background-color: #0056b3;
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            z-index: 1000;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
-        }
-        .navbar-container {
-            max-width: 1600px;
-            margin: 0 auto;
-            display: flex;
-            align-items: center;
-            padding: 0 20px;
-        }
-        .navbar-menu {
-            display: flex;
-            list-style: none;
-            margin: 0;
-            padding: 0;
-        }
-        .navbar-menu li {
-            margin: 0;
-        }
-        .navbar-menu a {
-            display: block;
-            color: white;
-            text-decoration: none;
-            padding: 18px 24px;
-            transition: background-color 0.3s ease;
-            font-weight: 500;
-        }
-        .navbar-menu a:hover {
-            background-color: #003d82;
-        }
-        .navbar-menu a.active {
-            background-color: #003d82;
-            border-bottom: 3px solid #fff;
-        }
-
         /* 메인 컨텐츠 영역 */
         .main-wrapper {
             margin-top: 60px;
@@ -153,18 +111,7 @@
 </head>
 <body>
 
-<!-- 상단 고정 메뉴바 -->
-<nav class="navbar">
-    <div class="navbar-container">
-        <ul class="navbar-menu">
-            <li><a href="/" class="active">홈</a></li>
-            <li><a href="/dashboard">업무일지</a></li>
-            <li><a href="/calendar">업무캘린더</a></li>
-            <li><a href="/weekly-report">업무보고</a></li>
-            <li><a href="/settings">설정</a></li>
-        </ul>
-    </div>
-</nav>
+<div id="header-placeholder"></div>
 
 <!-- 메인 컨텐츠 -->
 <div class="main-wrapper">
@@ -195,6 +142,13 @@
             <p>주간 업무 내용을 엑셀로 내보내고 구글 챗으로 전송할 수 있습니다. 매주 금요일 오전 9시 자동 제출 기능을 제공합니다.</p>
             <a href="/weekly-report" class="card-btn">바로가기</a>
         </div>
+
+        <div class="card">
+            <div class="card-icon">📁</div>
+            <h2>문서관리</h2>
+            <p>결제 문서를 검색하고 관리할 수 있습니다. 문서 등록, 수정, 삭제 기능을 제공합니다.</p>
+            <a href="/document-list" class="card-btn">바로가기</a>
+        </div>
     </div>
 
     <div class="footer">
@@ -202,6 +156,7 @@
     </div>
 </div>
 
+<script src="/static/header-loader.js"></script>
 <script src="/static/env-indicator.js"></script>
 </body>
 </html>
