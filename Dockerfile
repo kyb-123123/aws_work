@@ -6,23 +6,24 @@ RUN apt-get update && apt-get install -y \
     libaio-dev \
     wget \
     unzip \
+    default-mysql-client \
     && rm -rf /var/lib/apt/lists/* \
     && cd /usr/lib/x86_64-linux-gnu \
     && ln -s libaio.so.1t64 libaio.so.1
 
-# Download and install Oracle Instant Client
+# Copy and install Oracle Instant Client from local (use full version for KO16MSWIN949 support)
+COPY oracle11-client/instantclient-basic-linux.x64-11.2.0.4.0.zip /opt/oracle/
 WORKDIR /opt/oracle
-RUN wget https://download.oracle.com/otn_software/linux/instantclient/instantclient-basiclite-linuxx64.zip && \
-    unzip instantclient-basiclite-linuxx64.zip && \
-    rm -f instantclient-basiclite-linuxx64.zip && \
+RUN unzip instantclient-basic-linux.x64-11.2.0.4.0.zip && \
+    rm -f instantclient-basic-linux.x64-11.2.0.4.0.zip && \
     cd /opt/oracle/instantclient* && \
     rm -f *jdbc* *occi* *mysql* *README *jar uidrvci genezi adrci && \
     echo /opt/oracle/instantclient* > /etc/ld.so.conf.d/oracle-instantclient.conf && \
     ldconfig
 
 # Set environment variables
-ENV LD_LIBRARY_PATH=/opt/oracle/instantclient_21_13:$LD_LIBRARY_PATH
-ENV PATH=/opt/oracle/instantclient_21_13:$PATH
+ENV LD_LIBRARY_PATH=/opt/oracle/instantclient_11_2:$LD_LIBRARY_PATH
+ENV PATH=/opt/oracle/instantclient_11_2:$PATH
 
 # Set working directory
 WORKDIR /app

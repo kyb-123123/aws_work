@@ -159,6 +159,7 @@
             padding: 15px;
             border-radius: 5px;
             margin-bottom: 15px;
+            position: relative;
         }
         .approver-list {
             display: flex;
@@ -170,19 +171,98 @@
             display: flex;
             align-items: center;
             gap: 5px;
+            background-color: #fff;
+            padding: 5px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            margin-bottom: 5px;
         }
         .approver-item select {
             width: 200px;
             padding: 5px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
         }
         .approver-item button {
-            padding: 5px 10px;
+            padding: 5px 8px;
             font-size: 0.85em;
+            background-color: #dc3545;
+            color: white;
+            border: 1px solid #dc3545;
+            border-radius: 3px;
+            cursor: pointer;
         }
-        .add-approver-btn {
-            margin-top: 10px;
-            padding: 8px 16px;
-            font-size: 0.9em;
+        .approver-item button:hover {
+            background-color: #c82333;
+        }
+        .relative {
+            position: relative;
+        }
+        .right {
+            float: right;
+        }
+        .absolute {
+            position: absolute;
+        }
+        .MT2 {
+            margin-top: 2px;
+        }
+        .ML10 {
+            margin-left: 10px;
+        }
+        .MB1 {
+            margin-bottom: 1px;
+        }
+        .MW5 {
+            min-width: 5px;
+        }
+        .MR3 {
+            margin-right: 3px;
+        }
+        .FL {
+            float: left;
+        }
+        .FR {
+            float: right;
+        }
+        .none {
+            display: none;
+        }
+        .pointer {
+            cursor: pointer;
+        }
+        .appv-link-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px;
+            background-color: #fff;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            margin-bottom: 5px;
+            width: 100%;
+        }
+        .appv-link-item input[type="text"] {
+            width: 100px;
+            padding: 3px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+        }
+        .appv-link-item button {
+            padding: 3px 8px;
+            font-size: 0.8em;
+            background-color: #007bff;
+            color: white;
+            border: 1px solid #007bff;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        .appv-link-item .delete-btn {
+            background-color: #dc3545;
+            border-color: #dc3545;
+        }
+        .appv-link-item .delete-btn:hover {
+            background-color: #c82333;
         }
     </style>
 </head>
@@ -195,7 +275,7 @@
                 <li><a href="/dashboard">업무일지</a></li>
                 <li><a href="/calendar">업무캘린더</a></li>
                 <li><a href="/weekly-report">업무보고</a></li>
-                <li><a href="/document-list" class="active">문서관리</a></li>
+                <li><a href="/document-select" class="active">결제 문서</a></li>
                 <li><a href="/settings">설정</a></li>
             </ul>
         </div>
@@ -211,12 +291,22 @@
                 <div class="form-grid">
                     <div class="form-group">
                         <label>문서분류 <span style="color:red;">*</span></label>
-                        <select id="docClass" name="docClass" required>
+                        <select id="docClass" name="docClass" required onchange="loadDocumentTemplate(this.value)">
                             <option value="">-- 선택하세요 --</option>
-                            <option value="H001">휴가 신청서</option>
-                            <option value="A109">품의서(근무 외시간)</option>
-                            <option value="W001">워크스페이스</option>
-                            <option value="G001">구글 클라우드</option>
+                            <!-- 결제 관련 문서들 -->
+                            <optgroup label="결제 문서">
+                                <option value="A123">품의서 (비용지출)_2026</option>
+                                <option value="A109">품의서 (근무 외 시간)</option>
+                                <option value="A125">품의서 (법인카드영수증)_2026</option>
+                                <option value="A126">품의서 (출장비용정산)</option>
+                                <option value="A116">품의서 (비용지출 기타품의)</option>
+                            </optgroup>
+                            <!-- 기타 문서들 -->
+                            <optgroup label="기타 문서">
+                                <option value="W001">워크스페이스 요청서</option>
+                                <option value="H001">휴가 신청서</option>
+                                <option value="G001">구글 클라우드 요청서</option>
+                            </optgroup>
                         </select>
                     </div>
                     <div class="form-group">
@@ -232,39 +322,78 @@
 
                 <div class="form-group">
                     <label>첨부파일</label>
-                    <input type="file" id="file1" name="file1">
+                    <input type="file" id="file1" name="file1" onchange="detectAWSFile(this, 1)">
                     <input type="text" id="p_F1BRIF" name="p_F1BRIF" placeholder="파일 설명" maxlength="32" style="margin-top:5px;">
+                    <div id="awsFileHint1" style="margin-top:5px; padding:8px; background-color:#e3f2fd; border-radius:4px; display:none;">
+                        <strong>AWS 파일 감지됨!</strong> 월간 비용 자동화 가능
+                    </div>
                 </div>
 
                 <div class="form-group">
                     <label>첨부파일2</label>
-                    <input type="file" id="file2" name="file2">
+                    <input type="file" id="file2" name="file2" onchange="detectAWSFile(this, 2)">
                     <input type="text" id="p_F2BRIF" name="p_F2BRIF" placeholder="파일 설명" maxlength="32" style="margin-top:5px;">
+                    <div id="awsFileHint2" style="margin-top:5px; padding:8px; background-color:#e3f2fd; border-radius:4px; display:none;">
+                        <strong>AWS 파일 감지됨!</strong> 월간 비용 자동화 가능
+                    </div>
                 </div>
 
                 <div class="form-group">
                     <label>첨부파일3</label>
-                    <input type="file" id="file3" name="file3">
+                    <input type="file" id="file3" name="file3" onchange="detectAWSFile(this, 3)">
                     <input type="text" id="p_F3BRIF" name="p_F3BRIF" placeholder="파일 설명" maxlength="32" style="margin-top:5px;">
                 </div>
 
-                <!-- 결재라인 -->
+                <!-- AWS 자동화 버튼 -->
+                <div class="form-group" id="awsAutoSection" style="display:none;">
+                    <div style="padding:15px; background-color:#f0f8ff; border:1px solid #b3d9ff; border-radius:5px;">
+                        <h4 style="margin-top:0; color:#1976d2;">🚀 AWS 월간 자동화</h4>
+                        <p>AWS 파일이 감지되었습니다. 비용지출 상세내역을 자동으로 채울까요?</p>
+                        <button type="button" onclick="autoFillAWSDocument()" style="padding:10px 20px; background-color:#4caf50; color:white; border:1px solid #4caf50; border-radius:5px; font-size:14px; margin-top:10px;">
+                            비용지출 상세내역 자동 채우기
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 결재자 -->
                 <div class="approver-section">
-                    <label>결재자 <span style="color:red;">*</span></label>
+                    <label>
+                        결재자 <span style="color:red;">*</span>
+                        <div class="relative right"><button type="button" onclick="addApprover()" class="absolute" style="top:-19px; right:2px; background-color:#007bff; color:white; border:1px solid #007bff; border-radius:3px; padding:2px 8px; font-size:12px;">+ 추가</button></div>
+                    </label>
                     <div class="approver-list" id="approverList"></div>
-                    <button type="button" class="add-approver-btn" onclick="addApprover()">+ 결재자 추가</button>
                 </div>
 
+                <!-- 합의자 -->
                 <div class="approver-section">
-                    <label>합의자</label>
+                    <label>
+                        합의자
+                        <div class="relative right"><button type="button" onclick="addAgreement()" class="absolute" style="top:-19px; right:2px; background-color:#007bff; color:white; border:1px solid #007bff; border-radius:3px; padding:2px 8px; font-size:12px;">+ 추가</button></div>
+                    </label>
                     <div class="approver-list" id="agreementList"></div>
-                    <button type="button" class="add-approver-btn" onclick="addAgreement()">+ 합의자 추가</button>
                 </div>
 
+                <!-- 참조자 -->
                 <div class="approver-section">
-                    <label>참조자</label>
+                    <label>
+                        참조자
+                        <div class="relative right"><button type="button" onclick="addReference()" class="absolute" style="top:-19px; right:2px; background-color:#007bff; color:white; border:1px solid #007bff; border-radius:3px; padding:2px 8px; font-size:12px;">+ 추가</button></div>
+                    </label>
                     <div class="approver-list" id="referenceList"></div>
-                    <button type="button" class="add-approver-btn" onclick="addReference()">+ 참조자 추가</button>
+                    <div style="margin-top:10px;">
+                        <input type="text" id="stname" placeholder="사원검색" style="width:300px; padding:5px; border:1px solid #ccc; border-radius:3px;">
+                        <input type="hidden" id="stid">
+                        <button type="button" onclick="stadd('C')" style="padding:5px 15px; background-color:#28a745; color:white; border:1px solid #28a745; border-radius:3px; margin-left:10px;">추가</button>
+                    </div>
+                </div>
+
+                <!-- 결재문서 연결 -->
+                <div class="approver-section">
+                    <label>
+                        결재문서 연결
+                        <div class="relative right"><button type="button" onclick="addAppvLink()" class="absolute" style="top:-19px; right:2px; background-color:#007bff; color:white; border:1px solid #007bff; border-radius:3px; padding:2px 8px; font-size:12px;">+ 추가</button></div>
+                    </label>
+                    <div class="approver-list" id="appvLinkList"></div>
                 </div>
 
                 <div class="form-group">
@@ -355,6 +484,73 @@
         <td style="padding: 100px 8px; border: 1px solid #333;"></td>
     </tr>
 </table>`,
+            'A123': `<table style="width: 100%; border-collapse: collapse; border: 1px solid #333; margin-bottom: 20px;">
+    <tr>
+        <td colspan="4" style="padding: 15px; border: 1px solid #333; background-color: #f8f9fa; text-align: center;">
+            <h3 style="margin: 0; font-size: 18pt; font-weight: bold;">품 의 서</h3>
+            <div style="font-size: 12pt; margin-top: 5px;">(비용지출)_2026</div>
+        </td>
+    </tr>
+    <tr>
+        <td style="width: 15%; padding: 10px; border: 1px solid #333; background-color: #f0f0f0; text-align: center;"><strong>문서번호</strong></td>
+        <td style="width: 35%; padding: 10px; border: 1px solid #333;" id="docNumberField">자동생성</td>
+        <td style="width: 15%; padding: 10px; border: 1px solid #333; background-color: #f0f0f0; text-align: center;"><strong>작성일자</strong></td>
+        <td style="width: 35%; padding: 10px; border: 1px solid #333;" id="dateField">{년 월 일}</td>
+    </tr>
+    <tr>
+        <td style="padding: 10px; border: 1px solid #333; background-color: #f0f0f0; text-align: center;"><strong>부서</strong></td>
+        <td colspan="3" style="padding: 10px; border: 1px solid #333;" id="deptField">{부서명}</td>
+    </tr>
+    <tr>
+        <td style="padding: 10px; border: 1px solid #333; background-color: #f0f0f0; text-align: center;"><strong>기안자</strong></td>
+        <td colspan="3" style="padding: 10px; border: 1px solid #333;" id="creatorField">{성명}({직급})</td>
+    </tr>
+    <tr>
+        <td style="padding: 10px; border: 1px solid #333; background-color: #f0f0f0; text-align: center;"><strong>품의 내용</strong></td>
+        <td colspan="3" style="padding: 15px; border: 1px solid #333; font-size: 14pt; line-height: 1.6;" id="contentField">
+            아래와 같이 비용 지출을 품의하오니, 검토 후 재가하여 주시기 바랍니다.
+            <br><br>
+            <table style="width: 100%; border-collapse: collapse; border: none;">
+                <tr>
+                    <td style="padding: 10px; background-color: #f8f9fa; border: 1px solid #ddd; font-weight: bold;">청구 서비스</td>
+                    <td style="padding: 10px; border: 1px solid #ddd;" id="serviceField">AWS</td>
+                </tr>
+                <tr>
+                    <td style="padding: 10px; background-color: #f8f9fa; border: 1px solid #ddd; font-weight: bold;">청구 기간</td>
+                    <td style="padding: 10px; border: 1px solid #ddd;" id="periodField">{년도}년 {월}월</td>
+                </tr>
+                <tr>
+                    <td style="padding: 10px; background-color: #f8f9fa; border: 1px solid #ddd; font-weight: bold;">청구 금액</td>
+                    <td style="padding: 10px; border: 1px solid #ddd;" id="amountField">{금액} 원</td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+    <tr>
+        <td style="padding: 10px; border: 1px solid #333; background-color: #f0f0f0; text-align: center;"><strong>첨부파일</strong></td>
+        <td colspan="3" style="padding: 15px; border: 1px solid #333;" id="attachmentField">
+            • {월}이용내역서<br>
+            • {월}세금계산서
+        </td>
+    </tr>
+    <tr>
+        <td style="padding: 10px; border: 1px solid #333; background-color: #f0f0f0; text-align: center; vertical-align: top;"><strong>비고</strong></td>
+        <td colspan="3" style="padding: 15px; border: 1px solid #333;" id="remarkField">위 금액을 {결제일}에 지출하여 주시기 바랍니다.</td>
+    </tr>
+    <tr>
+        <td style="padding: 10px; border: 1px solid #333; background-color: #f0f0f0; text-align: center;"><strong>결재</strong></td>
+        <td colspan="3" style="padding: 10px; border: 1px solid #333;">
+            <table style="width: 100%; border-collapse: collapse; border: none;">
+                <tr>
+                    <td style="width: 25%; padding: 5px; text-align: center;">결재</td>
+                    <td style="width: 25%; padding: 5px; text-align: center;">합의</td>
+                    <td style="width: 25%; padding: 5px; text-align: center;">참조</td>
+                    <td style="width: 25%; padding: 5px; text-align: center;">시간</td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>`,
             'W001': `<h3>워크스페이스 요청서</h3>
 <table style="width: 100%; border-collapse: collapse; border: 1px solid #333;">
     <tr>
@@ -364,6 +560,82 @@
     <tr>
         <td style="padding: 8px; border: 1px solid #333; background-color: #f0f0f0;"><strong>요청 내용</strong></td>
         <td style="padding: 100px 8px; border: 1px solid #333;"></td>
+    </tr>
+</table>`,
+            'W001': `<table style="width: 100%; border-collapse: collapse; border: 1px solid #333; margin-bottom: 20px;">
+    <tr>
+        <td colspan="4" style="padding: 15px; border: 1px solid #333; background-color: #f8f9fa; text-align: center;">
+            <h3 style="margin: 0; font-size: 18pt; font-weight: bold;">워크스페이스 요청서</h3>
+            <div style="font-size: 12pt; margin-top: 5px;">(Workspace Request Form)</div>
+        </td>
+    </tr>
+    <tr>
+        <td style="width: 15%; padding: 10px; border: 1px solid #333; background-color: #f0f0f0; text-align: center;"><strong>문서번호</strong></td>
+        <td style="width: 35%; padding: 10px; border: 1px solid #333;" id="wsDocNumber">자동생성</td>
+        <td style="width: 15%; padding: 10px; border: 1px solid #333; background-color: #f0f0f0; text-align: center;"><strong>작성일자</strong></td>
+        <td style="width: 35%; padding: 10px; border: 1px solid #333;" id="wsDate">{년 월 일}</td>
+    </tr>
+    <tr>
+        <td style="padding: 10px; border: 1px solid #333; background-color: #f0f0f0; text-align: center;"><strong>부서</strong></td>
+        <td colspan="3" style="padding: 10px; border: 1px solid #333;" id="wsDept">{부서명}</td>
+    </tr>
+    <tr>
+        <td style="padding: 10px; border: 1px solid #333; background-color: #f0f0f0; text-align: center;"><strong>요청자</strong></td>
+        <td colspan="3" style="padding: 10px; border: 1px solid #333;" id="wsRequester">{성명}({직급})</td>
+    </tr>
+    <tr>
+        <td style="padding: 10px; border: 1px solid #333; background-color: #f0f0f0; text-align: center;"><strong>요청 종류</strong></td>
+        <td colspan="3" style="padding: 10px; border: 1px solid #333;">
+            <select id="wsRequestType" style="width: 200px; padding: 5px; border: 1px solid #ccc; border-radius: 3px;">
+                <option value="">-- 선택 --</option>
+                <option value="new">신규 워크스페이스 생성</option>
+                <option value="access">접근 권한 요청</option>
+                <option value="extension">기간 연장 요청</option>
+                <option value="storage">저장 공간 확장 요청</option>
+                <option value="other">기타 요청</option>
+            </select>
+        </td>
+    </tr>
+    <tr>
+        <td style="padding: 10px; border: 1px solid #333; background-color: #f0f0f0; text-align: center;"><strong>사용자</strong></td>
+        <td colspan="3" style="padding: 10px; border: 1px solid #333;">
+            <input type="text" id="wsUsers" placeholder="사용자 ID 또는 이름 입력 (쉼표로 구분)" style="width: 300px; padding: 5px; border: 1px solid #ccc; border-radius: 3px;">
+            <span style="margin-left: 10px; color: #6c757d; font-size: 12px;">* 여러 사용자인 경우 쉼표로 구분하여 입력</span>
+        </td>
+    </tr>
+    <tr>
+        <td style="padding: 10px; border: 1px solid #333; background-color: #f0f0f0; text-align: center;"><strong>요청 기간</strong></td>
+        <td colspan="3" style="padding: 10px; border: 1px solid #333;">
+            <input type="date" id="wsStartDate" style="padding: 5px; border: 1px solid #ccc; border-radius: 3px;">
+            ~ 
+            <input type="date" id="wsEndDate" style="padding: 5px; border: 1px solid #ccc; border-radius: 3px;">
+            <span style="margin-left: 10px; color: #6c757d; font-size: 12px;">* 영구적인 경우 종료일을 비워두세요</span>
+        </td>
+    </tr>
+    <tr>
+        <td style="padding: 10px; border: 1px solid #333; background-color: #f0f0f0; text-align: center; vertical-align: top;"><strong>요청 내용</strong></td>
+        <td colspan="3" style="padding: 10px; border: 1px solid #333; vertical-align: top;">
+            <textarea id="wsContent" rows="8" style="width: 100%; padding: 5px; border: 1px solid #ccc; border-radius: 3px; resize: vertical;" placeholder="워크스페이스 요청 상세 내용을 입력하세요..."></textarea>
+        </td>
+    </tr>
+    <tr>
+        <td style="padding: 10px; border: 1px solid #333; background-color: #f0f0f0; text-align: center; vertical-align: top;"><strong>목표</strong></td>
+        <td colspan="3" style="padding: 10px; border: 1px solid #333; vertical-align: top;">
+            <textarea id="wsPurpose" rows="4" style="width: 100%; padding: 5px; border: 1px solid #ccc; border-radius: 3px; resize: vertical;" placeholder="워크스페이스 생성/요청의 목표를 입력하세요..."></textarea>
+        </td>
+    </tr>
+    <tr>
+        <td style="padding: 10px; border: 1px solid #333; background-color: #f0f0f0; text-align: center;"><strong>특이사항</strong></td>
+        <td colspan="3" style="padding: 10px; border: 1px solid #333;">
+            <textarea id="wsNotes" rows="3" style="width: 100%; padding: 5px; border: 1px solid #ccc; border-radius: 3px; resize: vertical;" placeholder="요청에 필요한 특이사항이 있으면 입력하세요..."></textarea>
+        </td>
+    </tr>
+    <tr>
+        <td style="padding: 10px; border: 1px solid #333; background-color: #f0f0f0; text-align: center;"><strong>예상 완료일</strong></td>
+        <td colspan="3" style="padding: 10px; border: 1px solid #333;">
+            <input type="date" id="wsExpectedDate" style="padding: 5px; border: 1px solid #ccc; border-radius: 3px;">
+            <span style="margin-left: 10px; color: #6c757d; font-size: 12px;">* 요청 처리 예상 완료일</span>
+        </td>
     </tr>
 </table>`,
             'G001': `<h3>구글 클라우드 요청서</h3>
@@ -399,21 +671,59 @@
                 language: 'ko_KR'
             });
 
+            // 템플릿 로드 함수
+            function loadDocumentTemplate(docClassCode) {
+                if (templates[docClassCode] && tinymce.activeEditor) {
+                    tinymce.activeEditor.setContent(templates[docClassCode]);
+                    
+                    // A123일 경우 추가 필드 설정
+                    if (docClassCode === 'A123') {
+                        setTimeout(() => {
+                            updateA123Fields();
+                        }, 500);
+                    }
+                }
+            }
+
             // 문서분류 변경 시 템플릿 로드
             $('#docClass').on('change', function() {
-                const templateCode = $(this).val();
-                if (templates[templateCode] && tinymce.activeEditor) {
-                    tinymce.activeEditor.setContent(templates[templateCode]);
-                }
+                loadDocumentTemplate($(this).val());
             });
 
-            // 사원 목록 로드 (임시)
+            // 사원 목록 로드 (임시 데이터 - 실제로는 API에서 가져옴)
             approvers = [
                 { id: '00001', name: '홍길동(대리)' },
                 { id: '00002', name: '김철수(과장)' },
-                { id: '00003', name: '이영희(부장)' }
+                { id: '00003', name: '이영희(부장)' },
+                { id: '20170302', name: '임창노(부장)' }
             ];
+            
+            // 결재자 데이터
+            apprvData = approvers.map(emp => ({ CODE: emp.id, NAME: emp.name }));
+            
+            // 합의자 데이터
+            agreementData = approvers.map(emp => ({ CODE: emp.id, NAME: emp.name }));
 
+            // URL 파라미터에서 문서 분류 코드 가져오기
+            const urlParams = new URLSearchParams(window.location.search);
+            const docClassCode = urlParams.get('docClass') || '';
+            const autoAWS = urlParams.get('autoAWS') === 'true';
+            
+            if(docClassCode) {
+                $('#docClass').val(docClassCode);
+                // 해당 분류에 맞는 템플릿 자동 로드
+                if (templates[docClassCode] && tinymce.activeEditor) {
+                    tinymce.activeEditor.setContent(templates[docClassCode]);
+                }
+            }
+            
+            // AWS 자동화 모드일 경우
+            if (autoAWS && docClassCode === 'A123') {
+                setTimeout(() => {
+                    autoFillAWSDocument();
+                }, 2000); // TinyMCE 로드 대기
+            }
+            
             if(docId) {
                 $('#formTitle').text('문서 수정');
                 $('#deleteBtn').show();
@@ -421,6 +731,11 @@
             } else {
                 $('#formTitle').text('문서 작성');
                 addApprover(); // 기본 결재자 1명 추가
+                
+                // 비용지출 2026일 경우 기본 항목 추가
+                if(docClassCode === 'A123') {
+                    addAppvLink(); // 결재문서 연결 기본 추가
+                }
             }
         });
 
@@ -458,14 +773,28 @@
 
         // 결재자 추가
         function addApprover() {
-            const html = createApproverSelect('approver');
-            $('#approverList').append(html);
+            if($("#user_id").length){
+                var newitem = $("#approverList").find(".approver-item:last").clone();
+                newitem.find('button').show();
+                $("#approverList").append(newitem);
+            }else{
+                const html = createApproverSelect('approver');
+                $('#approverList').append(html);
+                AddSelect('user_id', apprvData, 'Y', '-- 결재자 선택 --');
+            }
         }
 
         // 합의자 추가
         function addAgreement() {
-            const html = createApproverSelect('agreement');
-            $('#agreementList').append(html);
+            if($("#user_id2").length){
+                var newitem = $("#agreementList").find(".approver-item:last").clone();
+                newitem.find('button').show();
+                $("#agreementList").append(newitem);
+            }else{
+                const html = createApproverSelect('agreement');
+                $('#agreementList').append(html);
+                AddSelect('user_id2', agreementData, 'Y', '-- 합의자 선택 --');
+            }
         }
 
         // 참조자 추가
@@ -474,40 +803,380 @@
             $('#referenceList').append(html);
         }
 
+        // 결재문서 연결 추가
+        function addAppvLink() {
+            const html = createAppvLinkItem();
+            $('#appvLinkList').append(html);
+        }
+
+        // 사원 검색 추가
+        function stadd(gu) {
+            const return_code = "stid";
+            const return_name = "stname";
+            
+            // 임시로 직접 추가하는 로직 (나중에 팝업으로 변경)
+            const empName = $("#stname").val();
+            const empId = "TEMP_" + Date.now();
+            
+            if(empName) {
+                const html = `<div class="approver-item FL MR3 MB1">
+                    <select name="user_id3[]">
+                        <option value="${empId}">${empName}</option>
+                    </select>
+                    <button type="button" class="user_del" onclick="removeApprover(this)">X</button>
+                </div>`;
+                $('#referenceList .FL').append(html);
+                $("#stname").val('');
+                $("#stid").val('');
+            }
+        }
+
         // 결재자 선택 박스 생성
         function createApproverSelect(type) {
-            let html = '<div class="approver-item">';
-            html += '<select name="' + type + '[]" required>';
+            const selectName = type === 'approver' ? 'user_id[]' : type === 'agreement' ? 'user_id2[]' : 'user_id3[]';
+            let html = '<div class="approver-item FL MR3">';
+            html += '<dd class="FL"><select name="' + selectName + '" id="' + (type === 'approver' ? 'user_id' : type === 'agreement' ? 'user_id2' : 'user_id3') + '" required>';
             html += '<option value="">-- 선택 --</option>';
             approvers.forEach(function(person) {
                 html += '<option value="' + person.id + '">' + person.name + '</option>';
             });
-            html += '</select>';
-            html += '<button type="button" class="btn-danger" onclick="removeApprover(this)">삭제</button>';
+            html += '</select></dd>';
+            html += '<dd class="FL"><button type="button" class="user_del" onclick="removeApprover(this)">X</button></dd>';
             html += '</div>';
             return html;
         }
 
+        // 결재문서 연결 항목 생성
+        function createAppvLinkItem() {
+            let html = '<div class="appv-link-item MT2">';
+            html += '<input type="text" name="APPV_LINK[]" placeholder="문서번호" maxlength="10">';
+            html += '<button type="button" onclick="appvHelp(this)" class="axi-search">찾기</button>';
+            html += '<button type="button" onclick="removeAppvLink(this)" class="delete-btn axi-delete">X</button>';
+            html += '<span class="ML10 none" id="appv_link_msg">상태: <span id="APPV_STAT_NM"></span> 제목: <span id="APPV_LINK_NM"></span></span>';
+            html += '</div>';
+            return html;
+        }
+
+        // 결재문서 도움창
+        function appvHelp(btn) {
+            const idx = $(btn).closest('.appv-link-item').index();
+            alert('결재문서 검색 팝업 (나중에 구현) - 인덱스: ' + idx);
+        }
+
+        // 결재문서 연결 삭제
+        function removeAppvLink(btn) {
+            $(btn).closest('.appv-link-item').remove();
+        }
+
+        // 셀렉트박스 데이터 추가
+        function AddSelect(id, data, required, placeholder) {
+            const select = document.getElementById(id);
+            if (select) {
+                select.innerHTML = '<option value="">' + placeholder + '</option>';
+                data.forEach(function(item) {
+                    const option = document.createElement('option');
+                    option.value = item.CODE || item.id;
+                    option.textContent = item.NAME || item.name;
+                    select.appendChild(option);
+                });
+            }
+        }
+
+        // AWS 파일 자동 감지
+        function detectAWSFile(input, fileNum) {
+            const fileName = input.files[0]?.name || '';
+            const fileHint = document.getElementById(`awsFileHint${fileNum}`);
+            
+            // AWS 파일 패턴 감지
+            const awsPatterns = [
+                /(\d+)이용내역서\.pdf$/i,
+                /(\d+)세금계산서\.pdf$/i,
+                /aws(\d+)\.pdf$/i,
+                /AWS(\d+)\.pdf$/i,
+                /invoice.*\d+.*\.pdf$/i
+            ];
+            
+            let detectedMonth = null;
+            let detectedType = null;
+            
+            for (const pattern of awsPatterns) {
+                const match = fileName.match(pattern);
+                if (match) {
+                    detectedMonth = match[1];
+                    if (fileName.includes('이용내역서')) {
+                        detectedType = 'usage';
+                    } else if (fileName.includes('세금계산서')) {
+                        detectedType = 'tax';
+                    } else {
+                        detectedType = 'invoice';
+                    }
+                    break;
+                }
+            }
+            
+            if (detectedMonth) {
+                fileHint.style.display = 'block';
+                input.style.borderColor = '#4caf50';
+                
+                // 파일 설명 자동 채우기
+                const descriptionInput = document.getElementById(`p_F${fileNum}BRIF`);
+                if (descriptionInput && !descriptionInput.value) {
+                    if (detectedType === 'usage') {
+                        descriptionInput.value = `${detectedMonth}이용내역서`;
+                    } else if (detectedType === 'tax') {
+                        descriptionInput.value = `${detectedMonth}세금계산서`;
+                    } else {
+                        descriptionInput.value = `AWS ${detectedMonth}월 청구서`;
+                    }
+                }
+                
+                // AWS 자동화 섹션 표시
+                showAWSAutoSection(detectedMonth, detectedType);
+            } else {
+                fileHint.style.display = 'none';
+                input.style.borderColor = '#ccc';
+            }
+        }
+
+        // AWS 자동화 섹션 표시
+        function showAWSAutoSection(month, type) {
+            const autoSection = document.getElementById('awsAutoSection');
+            autoSection.style.display = 'block';
+            
+            // 전역 변수에 감지된 정보 저장
+            window.awsDetected = {
+                month: month,
+                type: type,
+                hasUsage: false,
+                hasTax: false
+            };
+            
+            // 두 파일 모두 감지했는지 확인
+            checkBothFiles();
+        }
+
+        // 두 파일 모두 감지했는지 확인
+        function checkBothFiles() {
+            const file1Name = document.getElementById('file1').files[0]?.name || '';
+            const file2Name = document.getElementById('file2').files[0]?.name || '';
+            
+            if (file1Name && file2Name) {
+                const file1Usage = file1Name.includes('이용내역서') || file1Name.includes('aws') || file1Name.includes('AWS');
+                const file2Tax = file2Name.includes('세금계산서') || file2Name.includes('AWS') || file2Name.includes('aws');
+                
+                if (file1Usage && file2Tax) {
+                    window.awsDetected.hasUsage = true;
+                    window.awsDetected.hasTax = true;
+                }
+            }
+        }
+
+        // AWS 문서 자동 채우기
+        function autoFillAWSDocument() {
+            if (!window.awsDetected) {
+                alert('AWS 파일이 감지되지 않았습니다.');
+                return;
+            }
+            
+            const month = window.awsDetected.month;
+            const today = new Date();
+            const currentYear = today.getFullYear();
+            
+            // 문서 분류 자동 설정 (A123: 품의서(비용지출)_2026)
+            $('#docClass').val('A123');
+            
+            // 제목 자동 설정
+            const titleInput = $('#p_TITLE');
+            if (!titleInput.val()) {
+                titleInput.val(`AWS ${month}월건`);
+            }
+            
+            // 파일 설명 자동 설정
+            $('#p_F1BRIF').val(`${month}이용내역서`);
+            $('#p_F2BRIF').val(`${month}세금계산서`);
+            
+            // A123 템플릿 로드
+            loadDocumentTemplate('A123');
+            
+            // A123 필드 업데이트
+            setTimeout(() => {
+                // 필드 값 설정
+                $('#docNumberField').text(generateNewDocCode());
+                $('#dateField').text(`${currentYear}년 ${String(month).padStart(2, '0')}월 ${String(today.getDate()).padStart(2, '0')}일`);
+                $('#deptField').text('전산팀');
+                $('#creatorField').text('홍길동(대리)');
+                
+                // 내용 필드 업데이트
+                $('#serviceField').text('AWS');
+                $('#periodField').text(`${currentYear}년 ${String(month).padStart(2, '0')}월`);
+                $('#attachmentField').html(`• ${month}이용내역서<br>• ${month}세금계산서`);
+                $('#remarkField').text(`위 금액을 ${currentYear}-${String(month).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}에 지출하여 주시기 바랍니다.`);
+                
+                // 결재자 기본 설정 (임창노 부장)
+                const approverSelect = document.querySelector('select[name="user_id[]"]');
+                if (approverSelect) {
+                    const limOption = Array.from(approverSelect.options).find(opt => opt.text.includes('임창노'));
+                    if (limOption) {
+                        approverSelect.value = limOption.value;
+                    }
+                }
+            }, 1000);
+            
+            // 성공 메시지
+            alert(`✅ AWS ${month}월간 비용 문서 자동 생성 완료!\n\n` +
+                  `📋 제목: AWS ${month}월건\n` +
+                  `📁 파일: ${month}이용내역서, ${month}세금계산서\n` +
+                  `👤 결재자: 임창노 부장\n` +
+                  `📅 작성일: ${currentYear}-${String(month).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}\n\n` +
+                  `내용을 확인하고 금액을 입력한 후 저장해주세요.`);
+        }
+
+        // A123 필드 업데이트 함수
+        function updateA123Fields() {
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            const date = String(today.getDate()).padStart(2, '0');
+            
+            // 기본 정보 설정
+            $('#docNumberField').text(generateNewDocCode());
+            $('#dateField').text(`${year}년 ${month}월 ${date}일`);
+            $('#deptField').text('전산팀');
+            $('#creatorField').text('홍길동(대리)');
+            
+            // 기존 내용 필드가 없으면 생성
+            if (!$('#contentField').length) {
+                // 기존 contentField 대신 TinyMCE 내용 사용
+                if (tinymce.activeEditor) {
+                    const content = tinymce.activeEditor.getContent();
+                    if (!content.includes('AWS')) {
+                        setContentWithDefaults(year, month);
+                    }
+                }
+            }
+        }
+
+        // 기본값으로 내용 설정
+        function setContentWithDefaults(year, month) {
+            const defaultContent = `
+                아래와 같이 비용 지출을 품의하오니, 검토 후 재가하여 주시기 바랍니다.
+                <br><br>
+                <table style="width: 100%; border-collapse: collapse; border: none;">
+                    <tr>
+                        <td style="padding: 10px; background-color: #f8f9fa; border: 1px solid #ddd; font-weight: bold;">청구 서비스</td>
+                        <td style="padding: 10px; border: 1px solid #ddd;">AWS</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 10px; background-color: #f8f9fa; border: 1px solid #ddd; font-weight: bold;">청구 기간</td>
+                        <td style="padding: 10px; border: 1px solid #ddd;">${year}년 ${month}월</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 10px; background-color: #f8f9fa; border: 1px solid #ddd; font-weight: bold;">청구 금액</td>
+                        <td style="padding: 10px; border: 1px solid #ddd;" contenteditable="true">금액 입력</td>
+                    </tr>
+                </table>
+            `;
+            
+            if (tinymce.activeEditor) {
+                tinymce.activeEditor.setContent(defaultContent);
+            }
+        }
+
+        // 새 문서번호 생성
+        function generateNewDocCode() {
+            // 현재 시간 기준으로 임시 문서번호 생성
+            const now = new Date();
+            const timestamp = now.getFullYear() + 
+                           String(now.getMonth() + 1).padStart(2, '0') + 
+                           String(now.getDate()).padStart(2, '0') + 
+                           String(now.getHours()).padStart(2, '0') + 
+                           String(now.getMinutes()).padStart(2, '0');
+            return timestamp;
+        }
+
         // 결재자 삭제
         function removeApprover(btn) {
-            $(btn).parent().remove();
+            $(btn).closest('.approver-item').remove();
         }
 
         // 폼 제출
         $('#documentForm').on('submit', function(e) {
             e.preventDefault();
-
+            
             // 결재자 최소 1명 확인
-            if($('select[name="approver[]"]').length === 0) {
+            if($('select[name="user_id[]"]').length === 0) {
                 alert('결재자를 최소 1명 이상 추가해주세요.');
                 return;
             }
 
+            // 결재자 선택 확인
+            let hasValidApprover = false;
+            $('select[name="user_id[]"]').each(function() {
+                if($(this).val()) {
+                    hasValidApprover = true;
+                    return false;
+                }
+            });
+            
+            if(!hasValidApprover) {
+                alert('결재자를 선택해주세요.');
+                return;
+            }
+
+            // 필수 필드 확인
+            const docClass = $('#docClass').val();
+            const title = $('#p_TITLE').val();
+            if(!docClass) {
+                alert('문서 분류를 선택해주세요.');
+                return;
+            }
+            
+            if(!title.trim()) {
+                alert('제목을 입력해주세요.');
+                return;
+            }
+
+            // A123일 경우 첨부파일 확인
+            if(docClass === 'A123') {
+                const file1 = $('#file1')[0].files[0];
+                const file2 = $('#file2')[0].files[0];
+                const file1Desc = $('#p_F1BRIF').val();
+                const file2Desc = $('#p_F2BRIF').val();
+                
+                if(!file1 && !file2) {
+                    if(!confirm('첨부파일이 없습니다. 그래도 저장하시겠습니까?')) {
+                        return;
+                    }
+                }
+                
+                if(file1 && !file1Desc.trim()) {
+                    alert('첨부파일1의 설명을 입력해주세요.');
+                    return;
+                }
+                
+                if(file2 && !file2Desc.trim()) {
+                    alert('첨부파일2의 설명을 입력해주세요.');
+                    return;
+                }
+            }
+
+            // 최종 확인
+            if(!confirm('결재문서를 저장하시겠습니까?')) {
+                return;
+            }
+
+            // 폼 데이터 생성
             const formData = new FormData();
             formData.append('docCode', $('#docCode').val());
-            formData.append('docClass', $('#docClass').val());
-            formData.append('p_TITLE', $('#p_TITLE').val());
-            formData.append('p_CONTENTS', $('#p_CONTENTS').val());
+            formData.append('docClass', docClass);
+            formData.append('p_TITLE', title);
+            
+            // TinyMCE 내용
+            if(tinymce.activeEditor) {
+                tinymce.activeEditor.save();
+                formData.append('p_CONTENTS', $('#p_CONTENTS').val());
+            }
+            
             formData.append('p_F1BRIF', $('#p_F1BRIF').val());
             formData.append('p_F2BRIF', $('#p_F2BRIF').val());
             formData.append('p_F3BRIF', $('#p_F3BRIF').val());
@@ -530,16 +1199,17 @@
             }
 
             // 결재자, 합의자, 참조자 추가
-            $('select[name="approver[]"]').each(function() {
-                if($(this).val()) formData.append('approver[]', $(this).val());
+            $('select[name="user_id[]"]').each(function() {
+                if($(this).val()) formData.append('user_id[]', $(this).val());
             });
-            $('select[name="agreement[]"]').each(function() {
-                if($(this).val()) formData.append('agreement[]', $(this).val());
+            $('select[name="user_id2[]"]').each(function() {
+                if($(this).val()) formData.append('user_id2[]', $(this).val());
             });
-            $('select[name="reference[]"]').each(function() {
-                if($(this).val()) formData.append('reference[]', $(this).val());
+            $('select[name="user_id3[]"]').each(function() {
+                if($(this).val()) formData.append('user_id3[]', $(this).val());
             });
 
+            // AJAX 요청
             $.ajax({
                 url: '/api/document',
                 type: 'POST',
@@ -548,14 +1218,14 @@
                 contentType: false,
                 success: function(response) {
                     if(response.status === 'success') {
-                        alert('저장되었습니다.');
+                        alert('✅ 결재문서가 저장되었습니다.');
                         window.location.href = '/document-list';
                     } else {
-                        alert('저장 실패: ' + response.message);
+                        alert('❌ 저장 실패: ' + response.message);
                     }
                 },
-                error: function() {
-                    alert('저장 중 오류가 발생했습니다.');
+                error: function(xhr, status, error) {
+                    alert('❌ 저장 중 오류 발생: ' + (error || '네트워크 오류'));
                 }
             });
         });
@@ -591,6 +1261,30 @@
 
         function goBack() {
             window.location.href = '/document-list';
+        }
+
+        // W001(워크스페이스)용 필드 업데이트 함수
+        function updateW001Fields() {
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            const date = String(today.getDate()).padStart(2, '0');
+            
+            // 기본 정보 설정
+            $('#wsDocNumber').text(generateNewDocCode());
+            $('#wsDate').text(`${year}년 ${month}월 ${date}일`);
+            $('#wsDept').text('전산팀');
+            $('#wsRequester').text('홍길동(대리)');
+            
+            // 사용자 필드 초기화
+            $('#wsUsers').val('');
+            $('#wsRequestType').val('');
+            $('#wsStartDate').val('');
+            $('#wsEndDate').val('');
+            $('#wsContent').val('');
+            $('#wsPurpose').val('');
+            $('#wsNotes').val('');
+            $('#wsExpectedDate').val('');
         }
     </script>
 </body>

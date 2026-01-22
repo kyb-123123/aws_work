@@ -12,5 +12,5 @@ build/
 .git
 .gitignore
 README.md
-.env
+# .env  # 주석 처리 - 환경 변수 파일 필요
 *.log

@@ -255,11 +255,338 @@ async def read_calendar(request: Request):
 
 @app.get("/document-list", response_class=HTMLResponse)
 async def read_document_list(request: Request):
+    """결제 문서 목록 페이지"""
     return templates.TemplateResponse("document-list.html", {"request": request})
+
+@app.get("/api/payment-documents")
+async def get_payment_documents():
+    """결제 문서 목록 조회 API (결제 관련만)"""
+    try:
+        # 결제 관련 문서 분류 코드들
+        payment_classes = ['A123', 'A109', 'A125', 'A126', 'A116', 'A101', 'A102']
+        
+        # 여기서 실제 DB 조회 로직 구현
+        # 지금은 샘플 데이터 반환
+        sample_documents = [
+            {
+                "APPV_DOC_CODE": "132304",
+                "DOC_CLASS_CODE": "A123", 
+                "DOC_CLASS_NM": "품의서(비용지출)_2026",
+                "TITLE": "AWS 12 월건",
+                "REG_DATE": "2026-01-14-10-36",
+                "PRS_NM": "강영보",
+                "T_STAT": "1",  # 진행중
+                "T_STAT_NM": "진행중"
+            },
+            {
+                "APPV_DOC_CODE": "132214",
+                "DOC_CLASS_CODE": "A123",
+                "DOC_CLASS_NM": "품의서(비용지출)_2026", 
+                "TITLE": "AWS 12월건",
+                "REG_DATE": "2026-01-13-15-20",
+                "PRS_NM": "홍길동",
+                "T_STAT": "5",  # 완결
+                "T_STAT_NM": "완결"
+            },
+            {
+                "APPV_DOC_CODE": "132181",
+                "DOC_CLASS_CODE": "A123",
+                "DOC_CLASS_NM": "품의서(비용지출)_2026",
+                "TITLE": "AWS 12 월건",
+                "REG_DATE": "2026-01-12-09-15",
+                "PRS_NM": "김철수",
+                "T_STAT": "1",
+                "T_STAT_NM": "진행중"
+            }
+        ]
+        
+        # 결제 문서만 필터링
+        payment_docs = [doc for doc in sample_documents if doc["DOC_CLASS_CODE"] in payment_classes]
+        
+        return JSONResponse(content={
+            "status": "success",
+            "data": payment_docs,
+            "payment_classes": payment_classes
+        }, status_code=200)
+        
+    except Exception as e:
+        return JSONResponse(content={
+            "status": "error", 
+            "message": f"결제 문서 목록 조회 중 오류 발생: {str(e)}"
+        }, status_code=500)
+
+@app.get("/document-select", response_class=HTMLResponse)
+async def read_document_select(request: Request):
+    """결제 문서 선택 페이지"""
+    return templates.TemplateResponse("document-select.html", {"request": request})
 
 @app.get("/document-input", response_class=HTMLResponse)
 async def read_document_input(request: Request):
     return templates.TemplateResponse("document-input.html", {"request": request})
+
+@app.post("/api/document")
+async def save_document(request: Request):
+    """문서 저장 API"""
+    try:
+        form = await request.form()
+        
+        # 파일 처리
+        files = {}
+        for i in range(1, 4):
+            file_key = f"file{i}"
+            if file_key in form:
+                files[file_key] = form[file_key]
+        
+        # 문서 분류에 따른 처리
+        doc_class = form.get("docClass", "")
+        
+        if doc_class == "W001":
+            # 워크스페이스 요청서 처리
+            return await save_workspace_request(form, files)
+        else:
+            # 일반 문서 처리 (기존 로직)
+            return await save_general_document(form, files)
+        
+    except Exception as e:
+        return JSONResponse(content={
+            "status": "error", 
+            "message": f"문서 저장 중 오류 발생: {str(e)}"
+        }, status_code=500)
+
+async def save_workspace_request(form, files):
+    """워크스페이스 요청서 전용 저장 처리"""
+    try:
+        # 워크스페이스 관련 데이터 추출
+        ws_data = {
+            "docCode": form.get("docCode", ""),
+            "docClass": form.get("docClass", ""),
+            "title": form.get("p_TITLE", ""),
+            "requestType": form.get("wsRequestType", ""),
+            "users": form.get("wsUsers", ""),
+            "startDate": form.get("wsStartDate", ""),
+            "endDate": form.get("wsEndDate", ""),
+            "content": form.get("wsContent", ""),
+            "purpose": form.get("wsPurpose", ""),
+            "notes": form.get("wsNotes", ""),
+            "expectedDate": form.get("wsExpectedDate", ""),
+            "pyn": form.get("p_PYN", "2"),
+        }
+        
+        # 결재자 처리
+        approvers = form.getlist("user_id[]")
+        agreements = form.getlist("user_id2[]")
+        references = form.getlist("user_id3[]")
+        
+        # 워크스페이스 요청 데이터 검증
+        if not ws_data["requestType"]:
+            return JSONResponse(content={
+                "status": "error", 
+                "message": "요청 종류를 선택해주세요."
+            }, status_code=400)
+        
+        if not ws_data["users"].strip():
+            return JSONResponse(content={
+                "status": "error", 
+                "message": "사용자를 입력해주세요."
+            }, status_code=400)
+        
+        if not ws_data["content"].strip():
+            return JSONResponse(content={
+                "status": "error", 
+                "message": "요청 내용을 입력해주세요."
+            }, status_code=400)
+        
+        # 여기서 실제 DB 저장 로직 구현
+        # 지금은 성공 응답만 반환
+        return JSONResponse(content={
+            "status": "success", 
+            "message": "워크스페이스 요청서가 저장되었습니다.",
+            "data": ws_data,
+            "approvers": approvers,
+            "agreements": agreements,
+            "references": references
+        }, status_code=200)
+        
+    except Exception as e:
+        return JSONResponse(content={
+            "status": "error", 
+            "message": f"워크스페이스 요청서 저장 중 오류 발생: {str(e)}"
+        }, status_code=500)
+
+async def save_general_document(form, files):
+    """일반 문서 저장 처리"""
+    try:
+        # 기본 데이터 추출
+        doc_data = {
+            "docCode": form.get("docCode", ""),
+            "docClass": form.get("docClass", ""),
+            "title": form.get("p_TITLE", ""),
+            "contents": form.get("p_CONTENTS", ""),
+            "f1brif": form.get("p_F1BRIF", ""),
+            "f2brif": form.get("p_F2BRIF", ""),
+            "f3brif": form.get("p_F3BRIF", ""),
+            "etc": form.get("p_ETC", ""),
+            "etc1": form.get("ETC1", ""),
+            "etc2": form.get("ETC2", ""),
+            "etc3": form.get("ETC3", ""),
+            "etc4": form.get("ETC4", ""),
+            "pyn": form.get("p_PYN", "2"),
+        }
+        
+        # 결재자 처리
+        approvers = form.getlist("user_id[]")
+        agreements = form.getlist("user_id2[]")
+        references = form.getlist("user_id3[]")
+        appv_links = form.getlist("APPV_LINK[]")
+        
+        # 여기서 실제 DB 저장 로직 구현
+        # 지금은 성공 응답만 반환
+        return JSONResponse(content={
+            "status": "success", 
+            "message": "문서가 저장되었습니다.",
+            "data": doc_data,
+            "approvers": approvers,
+            "agreements": agreements,
+            "references": references,
+            "appv_links": appv_links
+        }, status_code=200)
+        
+    except Exception as e:
+        return JSONResponse(content={
+            "status": "error", 
+            "message": f"문서 저장 중 오류 발생: {str(e)}"
+        }, status_code=500)
+
+@app.get("/api/document/{doc_code}")
+async def get_document(doc_code: str):
+    """문서 조회 API"""
+    try:
+        # 여기서 실제 DB 조회 로직 구현
+        # 지금은 샘플 데이터 반환
+        sample_data = {
+            "APPV_DOC_CODE": doc_code,
+            "DOC_CLASS_CODE": "A123",
+            "TITLE": "AWS 12 월건",
+            "CONTENTS": "<p>AWS 월간 비용 청구서 내용</p>",
+            "FILE1_BRIF": "12이용내역서",
+            "FILE2_BRIF": "12세금계산서",
+            "ETC": "",
+            "ETC1": "",
+            "ETC2": "",
+            "ETC3": "",
+            "ETC4": ""
+        }
+        
+        return JSONResponse(content={
+            "status": "success",
+            "data": sample_data
+        }, status_code=200)
+        
+    except Exception as e:
+        return JSONResponse(content={
+            "status": "error", 
+            "message": f"문서 조회 중 오류 발생: {str(e)}"
+        }, status_code=500)
+
+@app.delete("/api/document/{doc_code}")
+async def delete_document(doc_code: str):
+    """문서 삭제 API"""
+    try:
+        # 여기서 실제 DB 삭제 로직 구현
+        return JSONResponse(content={
+            "status": "success",
+            "message": "문서가 삭제되었습니다."
+        }, status_code=200)
+        
+    except Exception as e:
+        return JSONResponse(content={
+            "status": "error", 
+            "message": f"문서 삭제 중 오류 발생: {str(e)}"
+        }, status_code=500)
+
+@app.get("/api/workspace-requests")
+async def get_workspace_requests():
+    """워크스페이스 요청서 목록 조회 API"""
+    try:
+        # 여기서 실제 DB 조회 로직 구현
+        # 지금은 샘플 데이터 반환
+        sample_requests = [
+            {
+                "APPV_DOC_CODE": "WS001",
+                "DOC_CLASS_CODE": "W001",
+                "DOC_CLASS_NM": "워크스페이스 요청서",
+                "TITLE": "신규 워크스페이스 생성 요청",
+                "REG_DATE": "2026-01-15-09-30",
+                "PRS_NM": "홍길동",
+                "T_STAT": "1",
+                "T_STAT_NM": "진행중",
+                "REQUEST_TYPE": "new",
+                "USERS": "김철수, 이영희, 박민수",
+                "START_DATE": "2026-01-15",
+                "END_DATE": "",
+                "EXPECTED_DATE": "2026-01-31"
+            },
+            {
+                "APPV_DOC_CODE": "WS002", 
+                "DOC_CLASS_CODE": "W001",
+                "DOC_CLASS_NM": "워크스페이스 요청서",
+                "TITLE": "접근 권한 요청",
+                "REG_DATE": "2026-01-14-14-20",
+                "PRS_NM": "김철수",
+                "T_STAT": "5",
+                "T_STAT_NM": "완결",
+                "REQUEST_TYPE": "access",
+                "USERS": "박민수",
+                "START_DATE": "2026-01-14",
+                "END_DATE": "",
+                "EXPECTED_DATE": "2026-01-20"
+            }
+        ]
+        
+        return JSONResponse(content={
+            "status": "success",
+            "data": sample_requests
+        }, status_code=200)
+        
+    except Exception as e:
+        return JSONResponse(content={
+            "status": "error", 
+            "message": f"워크스페이스 요청서 목록 조회 중 오류 발생: {str(e)}"
+        }, status_code=500)
+
+@app.get("/api/documents")
+async def get_documents():
+    """문서 목록 조회 API"""
+    try:
+        # 여기서 실제 DB 조회 로직 구현
+        # 지금은 샘플 데이터 반환
+        sample_documents = [
+            {
+                "APPV_DOC_CODE": "132304",
+                "DOC_CLASS_CODE": "A123", 
+                "TITLE": "AWS 12 월건",
+                "REG_DATE": "2026-01-14-10-36",
+                "PRS_NM": "강영보"
+            },
+            {
+                "APPV_DOC_CODE": "132214",
+                "DOC_CLASS_CODE": "A123",
+                "TITLE": "AWS 12월건", 
+                "REG_DATE": "2026-01-13-15-20",
+                "PRS_NM": "홍길동"
+            }
+        ]
+        
+        return JSONResponse(content={
+            "status": "success",
+            "data": sample_documents
+        }, status_code=200)
+        
+    except Exception as e:
+        return JSONResponse(content={
+            "status": "error", 
+            "message": f"문서 목록 조회 중 오류 발생: {str(e)}"
+        }, status_code=500)
 
 @app.post("/simulate-worklog") # New endpoint for simulation
 async def simulate_worklog_ai(worklog_request: AIWorkLogRequest):
@@ -275,7 +602,7 @@ async def simulate_worklog_ai(worklog_request: AIWorkLogRequest):
 
         message = client.messages.create(
             model="claude-sonnet-4-20250514",
-            max_tokens=2048,
+            max_tokens=4096,
             system=system_prompt,
             messages=[
                 {"role": "user", "content": user_message}
@@ -313,13 +640,13 @@ async def save_worklog_ai(worklog_request: AIWorkLogRequest):
     # 1. Get structured data from Claude AI
     try:
         client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
-        
+
         system_prompt = get_claude_system_prompt()
         user_message = worklog_request.contents[0] if worklog_request.contents else ""
-        
+
         message = client.messages.create(
             model="claude-sonnet-4-20250514",
-            max_tokens=2048,
+            max_tokens=4096,
             system=system_prompt,
             messages=[
                 {"role": "user", "content": user_message}
@@ -896,7 +1223,8 @@ async def get_mysql_tables():
             host=MYSQL_HOST,
             user=MYSQL_USER,
             password=MYSQL_PASSWORD,
-            database=MYSQL_DATABASE
+            database=MYSQL_DATABASE,
+            ssl_disabled=True
         )
         cursor = conn.cursor()
 
@@ -1324,12 +1652,10 @@ async def generate_weekly_report(request: dict):
 - ❌ 같은 업무 내용을 여러 번 나열 (예: "API 개발 / API 개발 / API 개발")
 - ❌ 원본 데이터를 그대로 복사 붙여넣기
 - ❌ 시간대별로 업무를 나열 (08시: ~, 09시: ~)
-- ❌ 의미 없는 구분 (예: "API 개발"과 "API 개발 계속"을 따로 언급)
 
 **[최종 보고서 형식]**
 - **업무 개요**: 이번 주 전체 업무를 2-3줄로 요약
 - **주요 업무 내용**:
-  - **[주제명]**: 해당 주제의 모든 업무를 통합하여 2-4줄로 서술 (중복 없이)
   - **[주제명]**: 해당 주제의 모든 업무를 통합하여 2-4줄로 서술 (중복 없이)
 - **기타 업무**: 주요 주제에 포함되지 않은 업무들을 간략히 정리
 - **특이사항**: 이슈나 지연 사항이 있으면 언급
@@ -1683,7 +2009,8 @@ async def get_documents(request: dict):
             host=MYSQL_HOST,
             user=MYSQL_USER,
             password=MYSQL_PASSWORD,
-            database=MYSQL_DATABASE
+            database=MYSQL_DATABASE,
+            ssl_disabled=True
         )
         cursor = conn.cursor(DictCursor)
 
@@ -1762,7 +2089,8 @@ async def get_document(doc_code: str):
             host=MYSQL_HOST,
             user=MYSQL_USER,
             password=MYSQL_PASSWORD,
-            database=MYSQL_DATABASE
+            database=MYSQL_DATABASE,
+            ssl_disabled=True
         )
         cursor = conn.cursor(DictCursor)
 
@@ -1822,7 +2150,8 @@ async def save_document(request: Request):
             host=MYSQL_HOST,
             user=MYSQL_USER,
             password=MYSQL_PASSWORD,
-            database=MYSQL_DATABASE
+            database=MYSQL_DATABASE,
+            ssl_disabled=True
         )
         cursor = conn.cursor()
 
@@ -1894,7 +2223,8 @@ async def delete_document(doc_code: str):
             host=MYSQL_HOST,
             user=MYSQL_USER,
             password=MYSQL_PASSWORD,
-            database=MYSQL_DATABASE
+            database=MYSQL_DATABASE,
+            ssl_disabled=True
         )
         cursor = conn.cursor()
 
@@ -1929,7 +2259,8 @@ async def toggle_document_keep(request: dict):
             host=MYSQL_HOST,
             user=MYSQL_USER,
             password=MYSQL_PASSWORD,
-            database=MYSQL_DATABASE
+            database=MYSQL_DATABASE,
+            ssl_disabled=True
         )
         cursor = conn.cursor()
 
@@ -2089,4 +2420,59 @@ async def save_settings(request: dict):
             }
         )
 
+@app.get("/api/ip-info")
+async def get_ip_info():
+    """현재 서버의 IP 정보 조회"""
+    import socket
+    try:
+        import requests
+    except ImportError:
+        # requests 모듈이 없는 경우 대체 방법 사용
+        requests = None
+
+    try:
+        # 로컬 IP 확인
+        hostname = socket.gethostname()
+        local_ip = socket.gethostbyname(hostname)
+
+        # 공인 IP 확인
+        public_ip = None
+        if requests:
+            try:
+                public_ip = requests.get('http://ifconfig.me', timeout=5).text.strip()
+            except Exception as e:
+                public_ip = "확인 불가 (요청 실패)"
+        else:
+            public_ip = "확인 불가 (requests 모듈 없음)"
+
+        # 환경 변수에서 환경 구분
+        is_docker = os.path.exists('/.dockerenv') or os.getenv('DOCKER_HOSTNAME')
+
+        return JSONResponse(
+            content={
+                "status": "success",
+                "data": {
+                    "hostname": hostname,
+                    "local_ip": local_ip,
+                    "public_ip": public_ip,
+                    "is_docker": is_docker,
+                    "db_environment": os.getenv("DB_ENVIRONMENT", "DEV"),
+                    "oracle_dsn": ORACLE_DSN,
+                    "mysql_host": MYSQL_HOST
+                }
+            }
+        )
+
+    except Exception as e:
+        return JSONResponse(
+            status_code=500,
+            content={
+                "status": "error",
+                "message": f"IP 정보 조회 실패: {str(e)}"
+            }
+        )
+
 # To run: uvicorn main:app --reload
+if __name__ == '__main__':
+    import uvicorn
+    uvicorn.run(app, host='0.0.0.0', port=8001)
