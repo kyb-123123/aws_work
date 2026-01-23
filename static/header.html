@@ -1,67 +1,46 @@
-<nav class="navbar">
-    <div class="navbar-container">
-        <ul class="navbar-menu">
-            <li><a href="/">홈</a></li>
-            <li><a href="/dashboard">업무일지</a></li>
-            <li><a href="/weekly-report">업무보고</a></li>
-            <li><a href="/document-list">문서관리</a></li>
-            <li><a href="/settings">설정</a></li>
-        </ul>
-    </div>
-</nav>
-
 <style>
-    .navbar {
-        background-color: #0056b3;
+    .sidebar {
         position: fixed;
-        top: 0;
         left: 0;
-        right: 0;
+        top: 0;
+        width: 250px;
+        height: 100vh;
+        background-color: #0056b3;
+        box-shadow: 2px 0 8px rgba(0,0,0,0.2);
         z-index: 1000;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        padding: 20px 0;
     }
-    .navbar-container {
-        max-width: 1600px;
-        margin: 0 auto;
-        display: flex;
-        align-items: center;
-        padding: 0 20px;
-    }
-    .navbar-menu {
-        display: flex;
+    .sidebar-menu {
         list-style: none;
         margin: 0;
         padding: 0;
     }
-    .navbar-menu li {
+    .sidebar-menu li {
         margin: 0;
     }
-    .navbar-menu a {
+    .sidebar-menu a {
         display: block;
         color: white;
         text-decoration: none;
-        padding: 18px 24px;
+        padding: 15px 20px;
         transition: background-color 0.3s ease;
         font-weight: 500;
     }
-    .navbar-menu a:hover {
+    .sidebar-menu a:hover {
         background-color: #003d82;
     }
-    .navbar-menu a.active {
+    .sidebar-menu a.active {
         background-color: #003d82;
-        border-bottom: 3px solid #fff;
+        border-left: 4px solid #fff;
     }
 </style>
 
-<script>
-// 현재 페이지에 active 클래스 추가
-document.addEventListener('DOMContentLoaded', function() {
-    const currentPath = window.location.pathname;
-    const links = document.querySelectorAll('.navbar-menu a');
-    links.forEach(link => {
-        if (link.getAttribute('href') === currentPath) {
-            link.classList.add('active');
-        }
-    });
-});
-</script>
+<nav class="sidebar">
+    <ul class="sidebar-menu">
+        <li><a href="/">홈</a></li>
+        <li><a href="/dashboard">업무일지</a></li>
+        <li><a href="/weekly-report">업무보고</a></li>
+        <li><a href="/document-list">문서관리</a></li>
+        <li><a href="/settings">설정</a></li>
+    </ul>
+</nav>

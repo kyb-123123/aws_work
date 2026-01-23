@@ -4,68 +4,68 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>홈 - WORKLOG</title>
+
     <style>
         body {
-            font-family: sans-serif;
-            margin: 0;
-            padding: 0;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: #333;
+            background: #f8fafc;
+            color: #334155;
             min-height: 100vh;
         }
 
-        /* 메인 컨텐츠 영역 */
+        /* 메인 컨텐츠 영역 - 좌측 사이드바 여백 */
         .main-wrapper {
-            margin-top: 60px;
+            margin-left: 250px;
             padding: 40px 20px;
             max-width: 1400px;
-            margin-left: auto;
-            margin-right: auto;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            min-height: calc(100vh - 60px);
+            min-height: 100vh;
         }
 
         .hero-section {
             text-align: center;
-            color: white;
+            color: #1e293b;
             margin-bottom: 50px;
         }
 
         .hero-section h1 {
-            font-size: 3em;
+            font-size: 2.5em;
             margin-bottom: 20px;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+            color: #0f172a;
+            font-weight: 700;
         }
 
         .hero-section p {
-            font-size: 1.3em;
+            font-size: 1.2em;
             margin-bottom: 10px;
-            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+            color: #64748b;
+            font-weight: 400;
         }
 
         .cards-container {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            grid-template-columns: repeat(2, 1fr);
             gap: 30px;
-            max-width: 1200px;
+            max-width: 1400px;
             width: 100%;
         }
 
         .card {
             background: white;
-            border-radius: 15px;
+            border-radius: 12px;
             padding: 30px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+            transition: all 0.3s ease;
             text-align: center;
+            border: 1px solid #e2e8f0;
         }
 
         .card:hover {
-            transform: translateY(-10px);
-            box-shadow: 0 15px 40px rgba(0,0,0,0.4);
+            transform: translateY(-4px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            border-color: #3b82f6;
         }
 
         .card-icon {
@@ -74,43 +74,47 @@
         }
 
         .card h2 {
-            color: #0056b3;
+            color: #1e293b;
             margin-bottom: 15px;
             font-size: 1.5em;
+            font-weight: 600;
         }
 
         .card p {
-            color: #666;
+            color: #64748b;
             margin-bottom: 20px;
             line-height: 1.6;
         }
 
         .card-btn {
             display: inline-block;
-            padding: 12px 30px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 12px 24px;
+            background: #3b82f6;
             color: white;
             text-decoration: none;
-            border-radius: 25px;
-            font-weight: bold;
+            border-radius: 8px;
+            font-weight: 500;
             transition: all 0.3s ease;
+            font-size: 14px;
         }
 
         .card-btn:hover {
-            transform: scale(1.05);
-            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+            background: #2563eb;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
         }
 
         .footer {
             margin-top: 50px;
             text-align: center;
-            color: white;
-            opacity: 0.8;
+            color: #94a3b8;
+            font-size: 14px;
         }
     </style>
 </head>
 <body>
 
+<!-- 헤더 플레이스홀더 -->
 <div id="header-placeholder"></div>
 
 <!-- 메인 컨텐츠 -->
@@ -130,13 +134,6 @@
         </div>
 
         <div class="card">
-            <div class="card-icon">📈</div>
-            <h2>업무분석</h2>
-            <p>사원번호를 입력하면 업무 등록 데이터와 샘플 쿼리를 확인할 수 있습니다. 업무 현황을 한눈에 파악하세요.</p>
-            <a href="/worklog" class="card-btn">바로가기</a>
-        </div>
-
-        <div class="card">
             <div class="card-icon">📋</div>
             <h2>업무보고</h2>
             <p>주간 업무 내용을 엑셀로 내보내고 구글 챗으로 전송할 수 있습니다. 매주 금요일 오전 9시 자동 제출 기능을 제공합니다.</p>
@@ -148,6 +145,13 @@
             <h2>문서관리</h2>
             <p>결제 문서를 검색하고 관리할 수 있습니다. 문서 등록, 수정, 삭제 기능을 제공합니다.</p>
             <a href="/document-list" class="card-btn">바로가기</a>
+        </div>
+
+        <div class="card">
+            <div class="card-icon">⚙️</div>
+            <h2>설정</h2>
+            <p>데이터베이스 및 API 설정을 관리합니다. 개발/실서버 환경 전환 및 시스템 설정을 할 수 있습니다.</p>
+            <a href="/settings" class="card-btn">바로가기</a>
         </div>
     </div>
 

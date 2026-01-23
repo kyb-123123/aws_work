@@ -96,17 +96,123 @@ for attempt in range(max_retries):
             oracle_pool = None
 
 # --- Helper Functions ---
+def merge_similar_tasks(contents: list) -> list:
+    """비슷한 업무를 하나로 통합하는 함수"""
+    if not contents:
+        return []
+
+    # 키워드 기반 그룹화
+    groups = {}
+    used = set()
+
+    for content in contents:
+        if content in used:
+            continue
+
+        # 핵심 키워드 추출 (첫 번째 주요 단어)
+        # "쇼핑몰 소프트웨어 기능 추가" -> "쇼핑몰"
+        # "Oracle 10g Convert 작업" -> "Oracle"
+        words = content.split()
+        if not words:
+            continue
+
+        # 첫 단어를 키워드로 사용
+        keyword = words[0]
+
+        # 특수 케이스 처리
+        if keyword in ['php82', 'PHP', 'php']:
+            keyword = 'PHP'
+        elif keyword in ['Oracle', 'oracle', 'ORACLE']:
+            keyword = 'Oracle'
+        elif keyword in ['MDM', 'RDS', 'AWS']:
+            keyword = keyword
+        elif keyword == '더존':
+            keyword = '더존'
+        elif keyword in ['podman', 'Podman']:
+            keyword = 'Podman'
+
+        if keyword not in groups:
+            groups[keyword] = []
+        groups[keyword].append(content)
+        used.add(content)
+
+    # 각 그룹에서 대표 업무명 생성
+    result = []
+    for keyword, items in groups.items():
+        if len(items) == 1:
+            # 항목이 1개면 간소화
+            simplified = simplify_task_name(items[0])
+            result.append(simplified)
+        else:
+            # 여러 항목이면 통합 이름 생성
+            simplified = simplify_task_name(items[0])
+            result.append(simplified)
+
+    return result
+
+def simplify_task_name(content: str) -> str:
+    """업무명을 간소화하는 함수"""
+    # 제거할 접미사 패턴들
+    remove_patterns = [
+        ' 요구사항 분석 및 설계 검토',
+        ' 기능 추가 개발 작업',
+        ' 기능 구현 및 테스트',
+        ' 기능 통합 테스트 및 버그 수정',
+        ' 환경 설정 및 준비',
+        ' - 데이터베이스 스키마 분석',
+        ' - 테이블 구조 변환',
+        ' - 데이터 마이그레이션 수행',
+        ' - 인덱스 및 제약조건 변환',
+        ' - 프로시저 및 함수 변환',
+        ' - 변환 결과 검증 및 테스트',
+        ' - 성능 최적화 및 튜닝',
+        ' 완료 및 문서 정리',
+        ' 검토', ' 구매 진행', ' 분석', ' 처리', ' 테스트',
+        ' 결과 확인 및 문서화', ' 결과 정리',
+        ' 환경 분석 및 요구사항 검토',
+        ' 컨테이너 이미지 준비 및 다운로드',
+        ' 설정 파일 작성 및 구성',
+        ' 컨테이너 실행 및 초기 설정',
+        ' 확장 모듈 설치 및 구성',
+        ' 볼륨 마운트 및 네트워크 설정',
+        ' 컨테이너 테스트 및 검증',
+        ' 자동 시작 서비스 설정',
+        ' 설정 문서화 및 정리',
+        ' 준비 및 요구사항 분석',
+        ' 컨테이너 이미지 구성 및 설정',
+        ' 네트워크 및 볼륨 설정',
+        ' 실행 테스트 및 디버깅',
+        ' 환경 확인 및 배포 준비',
+        ' 패키지 빌드 및 검증',
+        ' 운영 환경 배포 실행',
+        ' 후 동작 확인 및 검증',
+        ' 완료 보고서 작성 및 정리',
+    ]
+
+    result = content
+    for pattern in remove_patterns:
+        if pattern in result:
+            result = result.replace(pattern, '')
+
+    # 앞뒤 공백 제거
+    result = result.strip()
+
+    # 너무 짧아지면 원본 사용
+    if len(result) < 3:
+        return content
+
+    return result
+
 def get_claude_system_prompt() -> str:
     time_slots = ["08", "09", "10", "11", "13", "14", "15", "16", "17"] # 08시 시작, 12시 제외, 9시간
 
     prompt = f"""
-        You are an intelligent assistant that helps create a daily work log. Your task is to analyze a single block of text describing a user's work, identify distinct tasks, and distribute them logically across a standard workday schedule.
+        You are an intelligent assistant that helps create a daily work log.
 
         **CRITICAL RULES:**
         1.  You MUST use ALL of these time slots: {time_slots}
         2.  NEVER skip time slots 13, 14, 15, 16 - these are required working hours
         3.  The workday is from 08:30 to 17:30, with lunch break from 12:00 to 13:00 (slot "12" is excluded)
-        4.  Total working hours: 9 hours (08:30-12:00 = 3.5hrs, 13:00-17:30 = 4.5hrs)
 
         **Time Slot Rules:**
         - Slot "08": is_30min = true, ACTUAL_TIME = 0.5 (08:30-09:00)
@@ -114,10 +220,12 @@ def get_claude_system_prompt() -> str:
         - Slots "13", "14", "15", "16": is_30min = false, ACTUAL_TIME = 1.0
         - Slot "17": is_30min = true, ACTUAL_TIME = 0.5 (17:00-17:30)
 
-        **Task Distribution:**
-        - Identify distinct tasks from user's input
-        - Distribute tasks across ALL time slots: {time_slots}
-        - If few tasks provided, repeat or split tasks to fill all slots
+        **Task Distribution - VERY IMPORTANT:**
+        - Keep task names SHORT and SIMPLE (e.g., "쇼핑몰 기능 개발", "서버 유지보수")
+        - DO NOT split one task into phases like "준비", "분석", "설계", "개발", "테스트", "검토"
+        - If user mentions one task, REPEAT the SAME content across multiple time slots
+        - ❌ WRONG: "쇼핑몰 기능 분석" / "쇼핑몰 기능 설계" / "쇼핑몰 기능 개발" / "쇼핑몰 기능 테스트"
+        - ✅ CORRECT: "쇼핑몰 기능 개발" / "쇼핑몰 기능 개발" / "쇼핑몰 기능 개발" / "쇼핑몰 기능 개발"
         - For each slot: pjwCode = "003243", type = "J404"
 
         **Output Format:**
@@ -125,23 +233,16 @@ def get_claude_system_prompt() -> str:
         - NO markdown formatting (no ```json)
         - NO explanations before or after the JSON
 
-        **Example for a 30-minute task:**
-        User input: "08:00~08:30 더존 오류 수정"
-        Expected JSON object:
-        {{
-            "time": "08",
-            "pjwCode": "003243",
-            "content": "더존 오류 수정",
-            "type": "J404",
-            "is_30min": true
-        }}
+        **Example:**
+        User input: "쇼핑몰 개발"
+        Output: Same "쇼핑몰 개발" repeated for all time slots
 
         **Required JSON Output Format:**
         [
             {{
                 "time": "HH",
                 "pjwCode": "003243",
-                "content": "Description of the specific task for this time slot",
+                "content": "업무 내용 (간단하게)",
                 "type": "J404",
                 "is_30min": boolean (optional)
             }}
@@ -248,10 +349,6 @@ async def read_weekly_report(request: Request):
 @app.get("/settings", response_class=HTMLResponse)
 async def read_settings(request: Request):
     return templates.TemplateResponse("settings.html", {"request": request})
-
-@app.get("/calendar", response_class=HTMLResponse)
-async def read_calendar(request: Request):
-    return templates.TemplateResponse("calendar.html", {"request": request})
 
 @app.get("/document-list", response_class=HTMLResponse)
 async def read_document_list(request: Request):
@@ -590,7 +687,7 @@ async def get_documents():
 
 @app.post("/simulate-worklog") # New endpoint for simulation
 async def simulate_worklog_ai(worklog_request: AIWorkLogRequest):
-    if ANTHROPIC_API_KEY == "YOUR_ANTHROPIC_API_KEY":
+    if not ANTHROPIC_API_KEY or ANTHROPIC_API_KEY == "YOUR_ANTHROPIC_API_KEY":
         raise HTTPException(status_code=500, detail="Anthropic API Key is not configured on the server.")
 
     pjwt_date_formatted = worklog_request.pjwtDate.replace('-', '')
@@ -630,7 +727,7 @@ async def simulate_worklog_ai(worklog_request: AIWorkLogRequest):
 
 @app.post("/worklog") # Original endpoint for actual DB execution
 async def save_worklog_ai(worklog_request: AIWorkLogRequest):
-    if ANTHROPIC_API_KEY == "YOUR_ANTHROPIC_API_KEY":
+    if not ANTHROPIC_API_KEY or ANTHROPIC_API_KEY == "YOUR_ANTHROPIC_API_KEY":
         raise HTTPException(status_code=500, detail="Anthropic API Key is not configured on the server.")
     if not oracle_pool:
         raise HTTPException(status_code=500, detail="Oracle database connection is not available.")
@@ -1590,7 +1687,7 @@ async def download_weekly_excel(request: dict):
 @app.post("/generate-weekly-report")
 async def generate_weekly_report(request: dict):
     """AI로 주간 업무보고서 생성"""
-    if ANTHROPIC_API_KEY == "YOUR_ANTHROPIC_API_KEY":
+    if not ANTHROPIC_API_KEY or ANTHROPIC_API_KEY == "YOUR_ANTHROPIC_API_KEY":
         raise HTTPException(status_code=500, detail="Anthropic API Key is not configured on the server.")
 
     try:
@@ -1615,78 +1712,59 @@ async def generate_weekly_report(request: dict):
             for item in items:
                 work_summary += f"- {item['time']}시: {item['content']}\n"
 
-        system_prompt = """당신은 주어진 주간 업무 내역을 분석하여 전문적인 주간 업무보고서를 작성하는 AI 전문가입니다.
+        system_prompt = """당신은 주간 업무 데이터를 간결하게 요약하는 AI입니다.
 
-**[핵심 임무]**
-1. **중복 제거**: 같은 내용이 여러 번 반복되는 경우, 반드시 한 번만 언급하고 통합하여 작성
-2. **주제별 그룹화**: 관련된 업무를 하나의 주제로 묶어서 보고
-3. **명확한 요약**: 무엇을 했고, 어떤 성과가 있었는지 명확하게 작성
+**[가장 중요한 규칙 - 업무 통합]**
+같은 시스템/프로젝트에 대한 여러 세부 작업은 반드시 하나로 통합하세요!
 
-**[중복 제거 규칙 - 최우선]**
-⚠️ **매우 중요**: 같은 업무 내용이 여러 시간, 여러 날에 걸쳐 반복되는 경우:
-- ❌ 잘못된 예: "아마란스 API 개발 / 아마란스 API 개발 / 아마란스 API 개발 / 테스트 작성 / 아마란스 API 개발"
-- ✅ 올바른 예: "아마란스 API 개발 및 테스트 작성"
+예시:
+입력:
+- 쇼핑몰 소프트웨어 요구사항 분석 및 설계 검토
+- 쇼핑몰 소프트웨어 기능 추가 개발 작업
+- 쇼핑몰 소프트웨어 기능 구현 및 테스트
+- 쇼핑몰 소프트웨어 기능 통합 테스트 및 버그 수정
 
-**중복 처리 방법:**
-1. 같은 업무가 반복되면 한 번만 언급
-2. 추가 정보가 있으면 통합 (예: "아마란스 API 개발 - 인증 모듈, 데이터 조회 기능 구현")
-3. 소요 시간이나 횟수는 언급 가능 (예: "아마란스 API 개발 (총 15시간 소요)")
+출력:
+- 쇼핑몰 기능 개발
 
-**[보고서 작성 지침]**
+입력:
+- Oracle 10g Convert 작업 환경 설정 및 준비
+- Oracle 10g Convert 작업 - 데이터베이스 스키마 분석
+- Oracle 10g Convert 작업 - 테이블 구조 변환
+- Oracle 10g Convert 작업 - 데이터 마이그레이션 수행
 
-1. **데이터 전처리 (필수):**
-   - 먼저 모든 업무 내역을 스캔하여 중복된 내용을 식별
-   - 중복된 업무는 하나로 통합하여 고유한 업무 목록 생성
-   - 통합 시 세부 정보나 진행 상황을 함께 정리
+출력:
+- Oracle 10g Convert 작업
 
-2. **핵심 업무 주제 식별:**
-   - 고유한 업무 목록에서 주요 업무 주제 2~5개 식별
-   - 예: "아마란스 시스템 개발", "서버 안정화", "데이터베이스 최적화"
+**[출력 형식]**
+날짜별로 통합된 업무만 나열:
 
-3. **주제별 내용 작성:**
-   - 각 주제에 해당하는 모든 업무를 통합하여 서술형으로 작성
-   - 구체적인 작업 내용과 성과를 포함
-   - 불필요한 반복 없이 간결하게 작성
+[2024-01-15 (월)]
+- 쇼핑몰 기능 개발
+- 서버 유지보수
 
-**[절대 금지 사항]**
-- ❌ 같은 업무 내용을 여러 번 나열 (예: "API 개발 / API 개발 / API 개발")
-- ❌ 원본 데이터를 그대로 복사 붙여넣기
-- ❌ 시간대별로 업무를 나열 (08시: ~, 09시: ~)
+[2024-01-16 (화)]
+- Oracle DB 마이그레이션
+- 더존 API 오류 처리
 
-**[최종 보고서 형식]**
-- **업무 개요**: 이번 주 전체 업무를 2-3줄로 요약
-- **주요 업무 내용**:
-  - **[주제명]**: 해당 주제의 모든 업무를 통합하여 2-4줄로 서술 (중복 없이)
-- **기타 업무**: 주요 주제에 포함되지 않은 업무들을 간략히 정리
-- **특이사항**: 이슈나 지연 사항이 있으면 언급
-
-**[품질 체크리스트]**
-작성 완료 후 다음을 확인:
-✓ 같은 업무가 두 번 이상 언급되지 않았는가?
-✓ 모든 업무가 의미 있게 통합되었는가?
-✓ 보고서가 간결하고 명확한가?
+**[규칙]**
+1. 같은 시스템/프로젝트 관련 업무는 무조건 1개로 통합
+2. 업무명은 짧고 간결하게 (10자 이내 권장)
+3. "분석", "설계", "개발", "테스트", "검토", "준비" 등의 단계는 생략
 """
 
-        user_message = f"""작성자: {emp_name}
-기간: {start_date} ~ {end_date}
+        user_message = f"""기간: {start_date} ~ {end_date}
 
-주간 업무 데이터:
 {work_summary}
 
-**중요 지시사항:**
-1. 위 데이터에서 중복된 업무 내용을 먼저 식별하고 제거하세요
-2. 같은 업무가 여러 번 나오면 반드시 한 번만 언급하세요
-3. 주제별로 통합하여 간결하고 명확한 업무보고서를 작성하세요
-4. 절대로 같은 내용을 반복하지 마세요
+위 업무들을 날짜별로 정리하되, 같은 시스템/프로젝트 관련 업무는 하나로 통합해서 간결하게 작성해주세요."""
 
-위 시스템 지침을 철저히 준수하여 중복 없는 전문적인 주간 업무보고서를 작성해주세요."""
-
-        # Claude AI 호출 (Opus 모델 사용)
+        # Claude AI 호출 (Sonnet 모델 사용 - 비용 절감)
         client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
         message = client.messages.create(
-            model="claude-opus-4-20250514",  # 더 강력한 Opus 모델 사용
-            max_tokens=3000,  # 토큰 증가
-            temperature=0.3,  # 더 정확한 출력을 위해 낮은 temperature
+            model="claude-sonnet-4-20250514",  # Sonnet 모델 (저렴하고 빠름)
+            max_tokens=3000,
+            temperature=0.3
             system=system_prompt,
             messages=[
                 {"role": "user", "content": user_message}
@@ -1852,7 +1930,7 @@ async def download_report_excel(request: dict):
         for col, header in enumerate(headers):
             worksheet.write(2, col, header, header_style)
 
-        # 날짜별로 업무 그룹화 및 요약
+        # 날짜별로 업무 그룹화
         from collections import defaultdict
         grouped_by_date = defaultdict(list)
         for item in data:
@@ -1863,33 +1941,31 @@ async def download_report_excel(request: dict):
         no = 1
 
         for date, items in sorted(grouped_by_date.items()):
-            # 하루 업무를 하나의 행으로 요약
-            project = items[0].get('project_code', '서버')
-
-            # 중복 제거 (순서 유지)
-            contents = [item['content'] for item in items]
-            unique_contents = list(dict.fromkeys(contents))  # 순서 유지하면서 중복 제거
-            work_summary = '\n'.join(unique_contents)  # 중복 제거된 업무내용을 줄바꿈으로 연결
-
+            # 날짜 포맷팅
             try:
                 date_parts = date.split('-')
                 formatted_date = f"{date_parts[0][2:]}.{date_parts[1]}.{date_parts[2]}"
             except:
                 formatted_date = date
 
-            total_hours = sum(item.get('actual_time', 1.0) for item in items)
+            # 중복 제거 및 비슷한 업무 통합
+            contents = [item['content'] for item in items]
+            unique_contents = list(dict.fromkeys(contents))
+            merged_contents = merge_similar_tasks(unique_contents)
 
-            # 데이터 행 높이 자동 조절을 위해 기본 높이 설정 (가독성 향상)
-            line_count = work_summary.count('\n') + 1  # 줄바꿈 개수 + 1 = 총 라인 수
+            # 업무 내용을 \n으로 연결하여 한 셀에
+            work_summary = '\n'.join(merged_contents)
+            project = items[0].get('project_code', '서버')
+
+            # 행 높이 설정 (줄 수에 따라)
+            line_count = len(merged_contents)
             worksheet.row(current_row).height_mismatch = True
-            # 여백 추가로 가독성 향상 (line_count * 1.5 + 0.5)
-            worksheet.row(current_row).height = int(256 * (line_count * 1.5 + 0.5))
+            worksheet.row(current_row).height = int(256 * max(line_count * 1.2, 1.5))
 
-
-            # 행 작성
-            worksheet.write(current_row, 0, '', cell_style_center)
+            # 행 작성 - 날짜별 한 행
+            worksheet.write(current_row, 0, no, cell_style_center)
             worksheet.write(current_row, 1, project, cell_style_left)
-            worksheet.write(current_row, 2, work_summary, cell_style_left)
+            worksheet.write(current_row, 2, work_summary, cell_style_left)  # 업무 내용 \n으로 구분
             worksheet.write(current_row, 3, '', cell_style_center)
             worksheet.write(current_row, 4, formatted_date, cell_style_center)
             worksheet.write(current_row, 5, formatted_date, cell_style_center)
